@@ -1,0 +1,34 @@
+{
+  "id": "spell-lens",
+  "title": "Spell Lens • Заклинания",
+  "description": "Перемещаемая шкала кругов и полная книга заклинаний D&D 5e. Боевые параметры и применение через штатные Activity.",
+  "version": "0.4.0",
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14.367"
+  },
+  "authors": [
+    {
+      "name": "Kon4ka"
+    }
+  ],
+  "esmodules": [
+    "main.mjs"
+  ],
+  "styles": [
+    "lens.css",
+    "widget.css"
+  ],
+  "relationships": {
+    "systems": [
+      {
+        "id": "dnd5e",
+        "type": "system",
+        "compatibility": {
+          "minimum": "5.3.3",
+          "verified": "5.3.3"
+        }
+      }
+    ]
+  }
+}
