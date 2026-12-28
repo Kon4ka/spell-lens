@@ -1,6 +1,24 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {bounds,dice,filterSpells,readSpell} from "../model.mjs";
+import {bounds,dice,filterSpells,readSpell,upcastSlots} from "../model.mjs";
+
+test("Усиление предлагает только доступные совместимые ячейки выше базового круга",()=>{
+  const activity={canUse:true,requiresSpellSlot:true,consumption:{spellSlot:true}};
+  const item={system:{level:2,method:"spell",activities:[activity]}};
+  const pools={
+    spell2:{level:2,type:"spell",max:2,value:2},
+    spell3:{level:3,type:"spell",max:2,value:0},
+    spell4:{level:4,type:"spell",max:2,value:1},
+    pact:{level:3,type:"pact",max:2,value:1}
+  };
+  assert.deepEqual(upcastSlots(item,pools).map(slot=>slot.key),["pact","spell4"]);
+  assert.deepEqual(upcastSlots(item,pools,{pact:{exclusive:{slots:true}}}).map(slot=>slot.key),["spell4"]);
+  item.system.activities.push({...activity,consumption:{spellSlot:false}});
+  assert.deepEqual(upcastSlots(item,pools),[]);
+  item.system.activities.pop();
+  item.system.level=0;
+  assert.deepEqual(upcastSlots(item,pools),[]);
+});
 
 const make = (system={},activities=[])=>readSpell({id:"A",name:"Звёздный лёд",system:{
   level:2,prepared:1,method:"spell",properties:new Set(),source:{rules:"2014",custom:"Книга Севера"},

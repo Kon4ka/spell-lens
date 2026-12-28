@@ -143,7 +143,6 @@ button.sl-launch i {margin:0;pointer-events:none}
 /* Independent of the sheet theme. The transparent area leaves the canvas interactive. */
 .slw {
   --ink:#f6ead6;--gold:#e4c28e;--muted:#c0b49f;--line:#89663f;--dark:#181620;--aqua:#8be4dd;
-  --metal:linear-gradient(135deg,#594128,#e5c28a 15%,#7d5836 30%,#3f2a1c 48%,#c09358 70%,#ffe4a6 85%,#67422a);
   --leather:radial-gradient(ellipse at 38% 0%,#343043 0%,transparent 180px),linear-gradient(110deg,#201d28,#14131b 68%,#211e27);
   position:fixed;inset:0;pointer-events:none;z-index:65;font:14px/1.35 "Segoe UI",sans-serif;
   color:var(--ink);font-variant-numeric:tabular-nums;user-select:none;text-align:left;
@@ -162,8 +161,8 @@ button.sl-launch i {margin:0;pointer-events:none}
 .slw button[data-slw]:focus-visible{outline:2px solid var(--aqua);outline-offset:-2px}
 .slw button[data-slw] svg,.slw .slw-icon svg {width:19px;height:19px;flex-shrink:0;vertical-align:middle}
 .slw :is(.slw-rail,.slw-bar,.slw-pages,.slw-card) {
-  border:1px solid transparent;background:var(--leather) padding-box,var(--metal) border-box;
-  box-shadow:0 3px 8px #000b,0 0 0 1px #110f14,inset 0 0 0 2px #100f17,inset 0 0 0 3px #89663f73;
+  border:1px solid #554b45;background:var(--leather);
+  box-shadow:0 3px 8px #0008;
   border-radius:8px;
 }
 .slw .slw-rail{width:53px;padding:4px;display:flex;flex-direction:column;align-items:center;max-height:calc(100vh - 16px);overflow:auto;scrollbar-width:none;overscroll-behavior:contain}
@@ -197,26 +196,26 @@ button.sl-launch i {margin:0;pointer-events:none}
 .slw .slw-pages button[data-slw] svg{width:15px}
 .slw .slw-fan button[data-slw=spell]{
   width:66px;height:87px;padding:4px;flex-direction:column;gap:3px;
-  background:linear-gradient(#2c2734,#17151e) padding-box,var(--metal) border-box;
-  border:1px solid transparent;border-radius:7px;box-shadow:0 2px 5px #000a,inset 0 0 0 1px #0f0d13;
+  background:linear-gradient(#2c2734,#17151e);
+  border:1px solid #554b45;border-radius:7px;box-shadow:0 2px 5px #0008;
 }
 .slw .slw-fan button[data-slw=spell]:is([aria-expanded=true],:focus-visible,:hover){
-  background:linear-gradient(#53473b,#332937) padding-box,var(--metal) border-box;
-  border-color:#ffe3a5;box-shadow:0 0 0 1px #6d4d2a,0 0 11px #ffd17f6b,inset 0 0 5px #f4c67933;z-index:1;
+  background:linear-gradient(#433a36,#2b2530);
+  border-color:#ac8b5a;box-shadow:0 0 8px #c79f5240;z-index:1;
 }
 .slw .slw-icon{width:56px;height:56px;display:grid;place-items:center;position:relative;background:#211e2c;border-radius:4px;color:var(--tint)}
 .slw .slw-icon img{width:100%;height:100%;object-fit:cover;border:0;border-radius:4px;position:absolute;inset:0}
 .slw .slw-icon::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1px #ffe4a233,inset 0 0 10px #08070d9c;border-radius:4px}
 .slw .slw-icon small{color:#f5db9d;font:600 10px/15px "Segoe UI",sans-serif;padding:0 3px;position:absolute;right:-2px;top:-2px;background:#16131ef5;border-radius:2px;box-shadow:0 0 0 1px #aa8b58;z-index:1}
 .slw .slw-icon svg:not(:first-child){color:#ffe2a1;fill:#bd823d;width:13px;height:13px;position:absolute;left:1px;bottom:1px;z-index:1;filter:drop-shadow(0 1px 2px black)}
-.slw .slw-fan strong{font:600 12px/16px "Segoe UI",sans-serif;color:var(--tint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;text-align:center}
+.slw .slw-fan strong{font:600 12px/16px "Segoe UI",sans-serif;color:color-mix(in srgb,var(--tint) 78%,#fff3ea);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;text-align:center}
 .slw .slw-arc button[data-slw=spell]{width:56px;height:57px;padding:2px;gap:1px}
 .slw .slw-arc .slw-icon{width:37px;height:37px}
 .slw .slw-arc strong{line-height:13px;font-size:11px}
 .slw .slw-arc .slw-icon small{font-size:9px;line-height:11px}
 .slw .slw-card{
   z-index:2;display:flex;flex-direction:column;overflow:hidden;
-  color:var(--ink);font-size:13px;overflow-wrap:anywhere;box-shadow:0 6px 22px #0009,inset 0 0 0 3px #131018,inset 0 0 0 4px #a37a464f;
+  color:var(--ink);font-size:13px;overflow-wrap:anywhere;box-shadow:0 6px 22px #0009;
 }
 .slw .slw-card.below {flex-direction:column-reverse}
 .slw .slw-scroll{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#826844 transparent;padding:12px 16px;user-select:text}
@@ -227,10 +226,10 @@ button.sl-launch i {margin:0;pointer-events:none}
 .slw .slw-sub,.slw .slw-card small{display:block;color:var(--muted);font:12px/1.4 "Segoe UI",sans-serif}
 .slw .slw-card section{margin:8px 0;padding:7px 10px;border-block:1px solid #af8c524d;background:linear-gradient(100deg,#0e0e16b3,#14151bb0);line-height:1.55}
 .slw .slw-card section>b{color:var(--aqua);font-weight:600}
-.slw .slw-numbers{display:grid;grid-template-columns:1fr .9fr 1.3fr;gap:6px;align-items:center;margin:2px 0}
-.slw .slw-numbers strong{color:#fff2d6;font-size:16px}
-.slw .slw-numbers b{font-size:14px;color:var(--ink)}
-.slw .slw-numbers span{color:var(--tint);font-weight:600;text-align:right}
+.slw .slw-numbers{display:grid;grid-template-columns:1fr .9fr 1.3fr;gap:6px;align-items:center;margin:2px 0;color:color-mix(in srgb,var(--tint) 78%,#fff3ea)}
+.slw .slw-numbers strong{color:inherit;font-size:16px}
+.slw .slw-numbers b{font-size:14px;color:inherit}
+.slw .slw-numbers span{color:inherit;font-weight:600;text-align:right}
 .slw .slw-warning{color:#efb574;margin:4px 0}
 .slw .slw-props{margin:7px 0;color:#ebdebf;line-height:1.5}
 .slw .slw-desc{border-top:1px solid #a48c624a;padding-top:9px;margin:9px 0;color:#dcd5cf;font:14px/1.45 "Segoe UI",sans-serif}
@@ -241,10 +240,11 @@ button.sl-launch i {margin:0;pointer-events:none}
 .slw .slw-desc :is(h1,h2,h3,h4){font-size:16px}
 .slw .slw-actions{display:flex;gap:8px;padding:0 13px 12px}
 .slw .below .slw-actions{padding:12px 13px 0}
-.slw .slw-actions button[data-slw]{height:34px;width:38px;border:1px solid #98774c;background-color:#16151e}
-.slw .slw-actions button[data-slw=use]{flex:1;background:linear-gradient(#305554,#1c3c3b);color:#fff0ce;font-weight:600;letter-spacing:.3px;border-color:#c3a369}
-.slw .slw-actions button[data-slw]:hover{border-color:#ffe5a7;filter:brightness(1.25)}
-.slw .slw-actions button[data-slw]:disabled{opacity:.55;cursor:default}
+.slw .slw-actions button[data-slw]{height:28px;width:30px;border:1px solid #695b4d;background-color:#181722}
+.slw .slw-actions button[data-slw]:hover{border-color:#bf9b67}
+.slw .slw-upcast{min-width:0;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.slw .slw-upcast>div{display:flex;flex-wrap:wrap;gap:3px}
+.slw .slw-upcast button[data-slw=upcast]{width:auto;min-width:24px;padding:0 4px;color:#b9ebe2;background:#203333;font-weight:600}
 
 body{margin:0;overflow:hidden;background:#15191c;color:#ead8ae;font:14px/1.55 "Segoe UI",sans-serif}canvas{position:fixed;inset:0;width:100%;height:100%}
 #intro{position:absolute;right:4%;top:7%;width:258px;background:linear-gradient(120deg,#18171df2,#13131ac7);padding:24px;border:1px solid #94724980;border-radius:4px;box-shadow:0 6px 25px #0e0e1399}
@@ -316,6 +316,17 @@ function readActivity(a) {
 function isPrepared(item) {
   const s=item.system;
   return !Number(s.level) || !(s.canPrepare ?? ["spell","pact"].includes(s.method)) || !!s.prepared;
+}
+
+function upcastSlots(item,pools,methods) {
+  const {level,method,activities}=item.system;
+  if(level<1 || item.getFlag?.("dnd5e","spellLevel"))return [];
+  const usable=list(activities).filter(activity=>activity.canUse);
+  if(!usable.length || !usable.every(activity=>activity.requiresSpellSlot && activity.consumption?.spellSlot))return [];
+  return Object.entries(pools).filter(([,slot])=>{
+    if(!slot.type || !(slot.level>level) || !slot.max || !(slot.value>0))return false;
+    return slot.type===method || (!methods?.[method]?.exclusive?.spells && !methods?.[slot.type]?.exclusive?.slots);
+  }).map(([key,{level,type,value}])=>({key,level,type,value})).sort((a,b)=>a.level-b.level);
 }
 
 function readSpell(item) {
@@ -717,8 +728,12 @@ const symbols={
 const glyph=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${symbols[k]}"/></svg>`;
 const control=(cmd,body,label,attrs="")=>`<button type="button" data-slw="${cmd}" aria-label="${esc(label)}" ${attrs}>${body}</button>`;
 const title=text=>`title="${esc(text)}"`;
-const colors={fire:"#ff9867",lightning:"#f3cb6a",healing:"#97e3b2",temphp:"#a6f1db",cold:"#9cdbfc",acid:"#c9e36f",force:"#c7b1ff",psychic:"#f7a8ec",necrotic:"#d8affb",radiant:"#ffdb8d",thunder:"#a6cbff"};
-const hue=d=>Object.hasOwn(colors,d?.keys[0])?colors[d.keys[0]]:"#f7d99b";
+const colors={
+  force:"#d54a4d",fire:"#cc8835",radiant:"#eec84b",acid:"#cfcb43",poison:"#a6c307",
+  necrotic:"#73d59a",healing:"#64e8dd",temphp:"#64e8dd",cold:"#41c5eb",
+  lightning:"#406fc1",thunder:"#ce7edf",psychic:"#e898e1"
+};
+const hue=d=>Object.hasOwn(colors,d?.keys[0])?colors[d.keys[0]]:"#d7c8ad";
 const join=xs=>xs.filter(Boolean).map(esc).join(" · ");
 const image=s=>s.img?`<img draggable="false" alt="" src="${esc(s.img)}">`:glyph("spark");
 const position=(x,y)=>`left:${x}px;top:${y}px`;
@@ -754,7 +769,7 @@ function tile(s,p,fav) {
     `style="${position(p.x,p.y)};--tint:${hue(d)}" data-id="${esc(s.id)}" aria-description="${info}" aria-expanded="false"`);
 }
 
-function details(s,snap,fav) {
+function details(s,snap,fav,upcasts) {
   const checks=s.acts.filter(a=>a.damage.length||a.checks.length);
   const lines=checks.map(a=>{
     const saved={half:"При успехе — половина",none:"При успехе — без урона",full:"При успехе — полный урон"}[a.save];
@@ -769,6 +784,10 @@ function details(s,snap,fav) {
   const pactInfo=pact?.max?`Договор ${pact.value}/${pact.max} (${pact.level} кр.)`:"";
   const status=join([slots,pactInfo,uses]);
   const warn=s.conc && snap.concentration ? `<div class="slw-warning">Концентрация занята · ${esc(snap.concentration)}</div>`:"";
+  const upgrades=upcasts.map(({key,level,type,value})=>{
+    const label=`Усилить до ${level}-го круга · ${type==="pact"?"договор · ":""}доступно ${value}`;
+    return control("upcast",`${type==="pact"?"Д":""}${level}`,label,`data-slot="${esc(key)}" ${title(label)}`);
+  }).join("");
   return `<div class="slw-scroll">
     <div class="slw-heading"><span>${join([s.level?`${s.level} круг`:"Заговор",s.school])}</span>
       ${control("favorite",glyph("star"),"Избранное",`aria-pressed="${fav}" title="Избранное"`)}</div>
@@ -782,7 +801,7 @@ function details(s,snap,fav) {
     <small>${join([snap.name,checks.some(a=>a.damage.length)&&"За один бросок без усиления"])}</small>
     </div><div class="slw-actions">
     ${control("sheet",glyph("book"),"Открыть заклинание",title("Открыть заклинание"))}
-    ${control("use",glyph("spark")+(s.usable?"Применить":"Нет активности"),"Применить",s.usable?"":"disabled")}</div>`;
+    ${upgrades?`<div class="slw-upcast" role="group" aria-label="Усиление"><span>Усилить</span><div>${upgrades}</div></div>`:""}</div>`;
 }
 
 function mountWidget(root,api,options) {
@@ -795,7 +814,7 @@ function mountWidget(root,api,options) {
   const circles=Array.from({length:10},()=>[]);
   const parsed=new Map();
   let snap,subset,favorites,active,layout,level,locked=false,drag,point=options.point,
-    hideTimer,readTimer,version=0,mode=options.mode,blocked=false,lastTouch=0;
+    hideTimer,cardTimer,readTimer,version=0,mode=options.mode,blocked=false,lastTouch=0;
   const railKey=()=>rail.querySelector(`[data-level="${level}"]`);
   const tileKey=id=>fan.querySelector(`[data-id="${CSS.escape(id)}"]`);
   function displaySpell(item){
@@ -804,6 +823,7 @@ function mountWidget(root,api,options) {
   }
   const cancelHide=()=>{clearTimeout(hideTimer);hideTimer=null;};
   function closeCard(){
+    clearTimeout(cardTimer);
     clearTimeout(readTimer);
     version++;
     if(active)tileKey(active.id)?.setAttribute("aria-expanded","false");
@@ -824,6 +844,14 @@ function mountWidget(root,api,options) {
     cancelHide();
     if(!locked && !drag)hideTimer=setTimeout(fold,400);
   }
+  function inPreview(target){
+    return target instanceof Node && (card.contains(target) || !!(active && tileKey(active.id)?.contains(target)));
+  }
+  function leavePreview(event){
+    if(event.pointerType==="touch" || !active || !inPreview(event.target) || inPreview(event.relatedTarget))return;
+    clearTimeout(cardTimer);
+    cardTimer=setTimeout(closeCard,360);
+  }
   function place(){
     const space=innerHeight-20;
     rail.style.setProperty("--step",clamp(Math.floor((space-96)/Math.max(1,rail.children.length-3)),25,39)+"px");
@@ -841,7 +869,7 @@ function mountWidget(root,api,options) {
     const rect=tileKey(id).getBoundingClientRect();
     tileKey(id).setAttribute("aria-expanded","true");
     const token=version;
-    card.innerHTML=details(active,snap,favorites.has(id));
+    card.innerHTML=details(active,snap,favorites.has(id),api.upcastOptions?.(id) ?? []);
     card.hidden=false;
     const {above,cardEdge,maxHeight,right,cardSide}=layout;
     if(cardSide){
@@ -884,7 +912,7 @@ function mountWidget(root,api,options) {
     let base;
     if(arc){
       base=`<svg class="slw-curve" width="${span+w}" height="${bottom-y0}" style="${position(left,y0)}" fill="none" aria-hidden="true">
-      ${curves.map(path=>`<path d="${path}" stroke="#16141c" stroke-width="7"/><path d="${path}" stroke="#c6a567" stroke-width="3"/><path d="${path}" stroke="#352a2a"/>`).join("")}</svg>`;
+      ${curves.map(path=>`<path d="${path}" stroke="#16141c" stroke-width="6"/><path d="${path}" stroke="#755e4a" stroke-width="2"/>`).join("")}</svg>`;
     }else{
       base=`<div class="slw-bar" style="${position(left-6,y0-5)};width:${span+w+12}px"></div>`;
     }
@@ -917,7 +945,8 @@ function mountWidget(root,api,options) {
   }
   let previousRail;
   function refresh(){
-    const current=level,keep=locked,id=active?.id,page=layout?.page;
+    const current=level,keep=locked,page=layout?.page;
+    const id=active && (card.matches(":hover") || tileKey(active.id)?.matches(":hover")) ? active.id : null;
     fold();
     snap=api.snapshot();
     favorites=api.favorites();
@@ -948,21 +977,23 @@ function mountWidget(root,api,options) {
   function turn(delta) {
     if(layout?.pages>1)showPage((layout.page+layout.pages+delta)%layout.pages);
   }
-  async function cast(id){
+  async function cast(id,slot){
     if(blocked || !id)return;
     blocked=true;
     fold();
-    try {await api.cast(id);} catch(err){api.error(err);}
+    try {await api.cast(id,slot);} catch(err){api.error(err);}
     finally{setTimeout(()=>{blocked=false;},300);}
   }
   const action=e=>e.target.closest?.("[data-slw]");
   on(root,"pointerover",e=>{
     cancelHide();
+    if(inPreview(e.target))clearTimeout(cardTimer);
     if(drag||e.pointerType==="touch")return;
     const b=action(e),k=b?.dataset.slw;
     if(k==="level"&&!locked)openLevel(Number(b.dataset.level));
     if(k==="spell")preview(b.dataset.id);
   });
+  on(root,"pointerout",leavePreview);
   on(root,"pointerleave",later);
   // Keep the walk from tile to preview open without putting an invisible
   // click target over the tabletop. A click on the map always dismisses it.
@@ -1021,10 +1052,10 @@ function mountWidget(root,api,options) {
         refresh();break;
       }
       case "spell":
-        if(Date.now()-lastTouch<800){locked=true;preview(b.dataset.id);}
+        if(Date.now()-lastTouch<800 && active?.id!==b.dataset.id){locked=true;preview(b.dataset.id);}
         else cast(b.dataset.id);
         break;
-      case "use":cast(active?.id);break;
+      case "upcast":cast(active?.id,b.dataset.slot);break;
       case "sheet":if(active)api.sheet(active.id);fold();break;
       case "favorite":{
         if(!active)return;
@@ -1047,9 +1078,11 @@ function mountWidget(root,api,options) {
   },{passive:false});
   on(rail,"scroll",fold);
   on(root,"focusin",e=>{
+    if(inPreview(e.target))clearTimeout(cardTimer);
     const b=action(e);
-    if(b?.dataset.slw==="spell")preview(b.dataset.id);
+    if(b?.dataset.slw==="spell" && Date.now()-lastTouch>=800)preview(b.dataset.id);
   });
+  on(root,"focusout",leavePreview);
   on(document,"pointerdown",e=>{if(layout && !root.contains(e.target))fold();},{capture:true});
   on(document,"keydown",e=>{
     if(level===undefined)return;
@@ -1199,8 +1232,11 @@ function mountWidget(root,api,options) {
  });
  let many=false;
  const allItems=()=>many?items.concat(extra):items;
+ for(const [key,pool] of Object.entries(pools)){pool.type="spell";pool.level=Number(key.slice(5));}
+ for(const item of allItems().concat(extra)){for(const activity of item.system.activities){activity.canUse=true;activity.requiresSpellSlot=item.system.level>0;activity.consumption={spellSlot:true};}}
  const api={snapshot:()=>({name:"Аэлин",items:allItems(),pools,concentration:"Лунный луч"}),favorites:()=>new Set(stars),save:set=>stars=new Set(set),
-   cast:id=>notify("Демо · "+allItems().find(x=>x.id===id).name+" · в Foundry откроется применение D&D5e"),
+   upcastOptions:id=>upcastSlots(allItems().find(x=>x.id===id),pools),
+   cast:(id,slot)=>notify("Демо · "+allItems().find(x=>x.id===id).name+(slot?" · "+pools[slot].level+" круг":"")+" · в Foundry откроется применение D&D5e"),
    sheet:()=>notify("В игре откроется лист заклинания"),error:console.error,close:()=>{windowEl.hidden=true;hud?.refresh();},
    description:id=>allItems().find(x=>x.id===id).desc};
  const buttons=()=>{document.getElementById("line").setAttribute("aria-pressed",String(mode==="row"));document.getElementById("arc").setAttribute("aria-pressed",String(mode==="arc"));};

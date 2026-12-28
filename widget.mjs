@@ -14,8 +14,12 @@ const symbols={
 const glyph=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${symbols[k]}"/></svg>`;
 const control=(cmd,body,label,attrs="")=>`<button type="button" data-slw="${cmd}" aria-label="${esc(label)}" ${attrs}>${body}</button>`;
 const title=text=>`title="${esc(text)}"`;
-const colors={fire:"#ff9867",lightning:"#f3cb6a",healing:"#97e3b2",temphp:"#a6f1db",cold:"#9cdbfc",acid:"#c9e36f",force:"#c7b1ff",psychic:"#f7a8ec",necrotic:"#d8affb",radiant:"#ffdb8d",thunder:"#a6cbff"};
-const hue=d=>Object.hasOwn(colors,d?.keys[0])?colors[d.keys[0]]:"#f7d99b";
+const colors={
+  force:"#d54a4d",fire:"#cc8835",radiant:"#eec84b",acid:"#cfcb43",poison:"#a6c307",
+  necrotic:"#73d59a",healing:"#64e8dd",temphp:"#64e8dd",cold:"#41c5eb",
+  lightning:"#406fc1",thunder:"#ce7edf",psychic:"#e898e1"
+};
+const hue=d=>Object.hasOwn(colors,d?.keys[0])?colors[d.keys[0]]:"#d7c8ad";
 const join=xs=>xs.filter(Boolean).map(esc).join(" · ");
 const image=s=>s.img?`<img draggable="false" alt="" src="${esc(s.img)}">`:glyph("spark");
 const position=(x,y)=>`left:${x}px;top:${y}px`;
@@ -51,7 +55,7 @@ function tile(s,p,fav) {
     `style="${position(p.x,p.y)};--tint:${hue(d)}" data-id="${esc(s.id)}" aria-description="${info}" aria-expanded="false"`);
 }
 
-function details(s,snap,fav) {
+function details(s,snap,fav,upcasts) {
   const checks=s.acts.filter(a=>a.damage.length||a.checks.length);
   const lines=checks.map(a=>{
     const saved={half:"При успехе — половина",none:"При успехе — без урона",full:"При успехе — полный урон"}[a.save];
@@ -66,6 +70,10 @@ function details(s,snap,fav) {
   const pactInfo=pact?.max?`Договор ${pact.value}/${pact.max} (${pact.level} кр.)`:"";
   const status=join([slots,pactInfo,uses]);
   const warn=s.conc && snap.concentration ? `<div class="slw-warning">Концентрация занята · ${esc(snap.concentration)}</div>`:"";
+  const upgrades=upcasts.map(({key,level,type,value})=>{
+    const label=`Усилить до ${level}-го круга · ${type==="pact"?"договор · ":""}доступно ${value}`;
+    return control("upcast",`${type==="pact"?"Д":""}${level}`,label,`data-slot="${esc(key)}" ${title(label)}`);
+  }).join("");
   return `<div class="slw-scroll">
     <div class="slw-heading"><span>${join([s.level?`${s.level} круг`:"Заговор",s.school])}</span>
       ${control("favorite",glyph("star"),"Избранное",`aria-pressed="${fav}" title="Избранное"`)}</div>
@@ -79,7 +87,7 @@ function details(s,snap,fav) {
     <small>${join([snap.name,checks.some(a=>a.damage.length)&&"За один бросок без усиления"])}</small>
     </div><div class="slw-actions">
     ${control("sheet",glyph("book"),"Открыть заклинание",title("Открыть заклинание"))}
-    ${control("use",glyph("spark")+(s.usable?"Применить":"Нет активности"),"Применить",s.usable?"":"disabled")}</div>`;
+    ${upgrades?`<div class="slw-upcast" role="group" aria-label="Усиление"><span>Усилить</span><div>${upgrades}</div></div>`:""}</div>`;
 }
 
 export function mountWidget(root,api,options) {
@@ -92,7 +100,7 @@ export function mountWidget(root,api,options) {
   const circles=Array.from({length:10},()=>[]);
   const parsed=new Map();
   let snap,subset,favorites,active,layout,level,locked=false,drag,point=options.point,
-    hideTimer,readTimer,version=0,mode=options.mode,blocked=false,lastTouch=0;
+    hideTimer,cardTimer,readTimer,version=0,mode=options.mode,blocked=false,lastTouch=0;
   const railKey=()=>rail.querySelector(`[data-level="${level}"]`);
   const tileKey=id=>fan.querySelector(`[data-id="${CSS.escape(id)}"]`);
   function displaySpell(item){
@@ -101,6 +109,7 @@ export function mountWidget(root,api,options) {
   }
   const cancelHide=()=>{clearTimeout(hideTimer);hideTimer=null;};
   function closeCard(){
+    clearTimeout(cardTimer);
     clearTimeout(readTimer);
     version++;
     if(active)tileKey(active.id)?.setAttribute("aria-expanded","false");
@@ -121,6 +130,14 @@ export function mountWidget(root,api,options) {
     cancelHide();
     if(!locked && !drag)hideTimer=setTimeout(fold,400);
   }
+  function inPreview(target){
+    return target instanceof Node && (card.contains(target) || !!(active && tileKey(active.id)?.contains(target)));
+  }
+  function leavePreview(event){
+    if(event.pointerType==="touch" || !active || !inPreview(event.target) || inPreview(event.relatedTarget))return;
+    clearTimeout(cardTimer);
+    cardTimer=setTimeout(closeCard,360);
+  }
   function place(){
     const space=innerHeight-20;
     rail.style.setProperty("--step",clamp(Math.floor((space-96)/Math.max(1,rail.children.length-3)),25,39)+"px");
@@ -138,7 +155,7 @@ export function mountWidget(root,api,options) {
     const rect=tileKey(id).getBoundingClientRect();
     tileKey(id).setAttribute("aria-expanded","true");
     const token=version;
-    card.innerHTML=details(active,snap,favorites.has(id));
+    card.innerHTML=details(active,snap,favorites.has(id),api.upcastOptions?.(id) ?? []);
     card.hidden=false;
     const {above,cardEdge,maxHeight,right,cardSide}=layout;
     if(cardSide){
@@ -181,7 +198,7 @@ export function mountWidget(root,api,options) {
     let base;
     if(arc){
       base=`<svg class="slw-curve" width="${span+w}" height="${bottom-y0}" style="${position(left,y0)}" fill="none" aria-hidden="true">
-      ${curves.map(path=>`<path d="${path}" stroke="#16141c" stroke-width="7"/><path d="${path}" stroke="#c6a567" stroke-width="3"/><path d="${path}" stroke="#352a2a"/>`).join("")}</svg>`;
+      ${curves.map(path=>`<path d="${path}" stroke="#16141c" stroke-width="6"/><path d="${path}" stroke="#755e4a" stroke-width="2"/>`).join("")}</svg>`;
     }else{
       base=`<div class="slw-bar" style="${position(left-6,y0-5)};width:${span+w+12}px"></div>`;
     }
@@ -214,7 +231,8 @@ export function mountWidget(root,api,options) {
   }
   let previousRail;
   function refresh(){
-    const current=level,keep=locked,id=active?.id,page=layout?.page;
+    const current=level,keep=locked,page=layout?.page;
+    const id=active && (card.matches(":hover") || tileKey(active.id)?.matches(":hover")) ? active.id : null;
     fold();
     snap=api.snapshot();
     favorites=api.favorites();
@@ -245,21 +263,23 @@ export function mountWidget(root,api,options) {
   function turn(delta) {
     if(layout?.pages>1)showPage((layout.page+layout.pages+delta)%layout.pages);
   }
-  async function cast(id){
+  async function cast(id,slot){
     if(blocked || !id)return;
     blocked=true;
     fold();
-    try {await api.cast(id);} catch(err){api.error(err);}
+    try {await api.cast(id,slot);} catch(err){api.error(err);}
     finally{setTimeout(()=>{blocked=false;},300);}
   }
   const action=e=>e.target.closest?.("[data-slw]");
   on(root,"pointerover",e=>{
     cancelHide();
+    if(inPreview(e.target))clearTimeout(cardTimer);
     if(drag||e.pointerType==="touch")return;
     const b=action(e),k=b?.dataset.slw;
     if(k==="level"&&!locked)openLevel(Number(b.dataset.level));
     if(k==="spell")preview(b.dataset.id);
   });
+  on(root,"pointerout",leavePreview);
   on(root,"pointerleave",later);
   // Keep the walk from tile to preview open without putting an invisible
   // click target over the tabletop. A click on the map always dismisses it.
@@ -318,10 +338,10 @@ export function mountWidget(root,api,options) {
         refresh();break;
       }
       case "spell":
-        if(Date.now()-lastTouch<800){locked=true;preview(b.dataset.id);}
+        if(Date.now()-lastTouch<800 && active?.id!==b.dataset.id){locked=true;preview(b.dataset.id);}
         else cast(b.dataset.id);
         break;
-      case "use":cast(active?.id);break;
+      case "upcast":cast(active?.id,b.dataset.slot);break;
       case "sheet":if(active)api.sheet(active.id);fold();break;
       case "favorite":{
         if(!active)return;
@@ -344,9 +364,11 @@ export function mountWidget(root,api,options) {
   },{passive:false});
   on(rail,"scroll",fold);
   on(root,"focusin",e=>{
+    if(inPreview(e.target))clearTimeout(cardTimer);
     const b=action(e);
-    if(b?.dataset.slw==="spell")preview(b.dataset.id);
+    if(b?.dataset.slw==="spell" && Date.now()-lastTouch>=800)preview(b.dataset.id);
   });
+  on(root,"focusout",leavePreview);
   on(document,"pointerdown",e=>{if(layout && !root.contains(e.target))fold();},{capture:true});
   on(document,"keydown",e=>{
     if(level===undefined)return;

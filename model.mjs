@@ -46,6 +46,17 @@ export function isPrepared(item) {
   return !Number(s.level) || !(s.canPrepare ?? ["spell","pact"].includes(s.method)) || !!s.prepared;
 }
 
+export function upcastSlots(item,pools,methods) {
+  const {level,method,activities}=item.system;
+  if(level<1 || item.getFlag?.("dnd5e","spellLevel"))return [];
+  const usable=list(activities).filter(activity=>activity.canUse);
+  if(!usable.length || !usable.every(activity=>activity.requiresSpellSlot && activity.consumption?.spellSlot))return [];
+  return Object.entries(pools).filter(([,slot])=>{
+    if(!slot.type || !(slot.level>level) || !slot.max || !(slot.value>0))return false;
+    return slot.type===method || (!methods?.[method]?.exclusive?.spells && !methods?.[slot.type]?.exclusive?.slots);
+  }).map(([key,{level,type,value}])=>({key,level,type,value})).sort((a,b)=>a.level-b.level);
+}
+
 export function readSpell(item) {
   const s = item.system, l = item.labels ?? {}, level = Number(s.level ?? 0);
   const properties = new Set(list(s.properties));

@@ -1,5 +1,5 @@
 import {mount} from "./view.mjs";
-import {isPrepared} from "./model.mjs";
+import {isPrepared,upcastSlots} from "./model.mjs";
 import {mountWidget} from "./widget.mjs";
 
 const ID = "spell-lens";
@@ -22,6 +22,7 @@ function adapter(app) {
     if (!canOpen(actor) || item?.type!=="spell") throw new Error("Заклинание недоступно");
     return item;
   };
+  const higherSlots=item=>upcastSlots(item,actor.system.spells ?? {},CONFIG.DND5E.spellcasting);
   return {
     snapshot() {
       descriptions.clear();
@@ -58,14 +59,16 @@ function adapter(app) {
       return request;
     },
     sheet:id=>get(id).sheet.render({force:true}),
-    async cast(id) {
+    upcastOptions:id=>higherSlots(get(id)),
+    async cast(id,slot) {
       const item=get(id);
       if(!isPrepared(item)) return warn("Заклинание не подготовлено.");
       if(!item.system.activities?.filter(a=>a.canUse).length) return warn("Нет доступной активности. Проверьте лист заклинания.");
+      if(slot && !higherSlots(item).some(option=>option.key===slot))return warn("Для усиления больше нет этой ячейки.");
       const key=actor.uuid+"."+item.id;
       if(inUse.has(key))return;
       inUse.add(key);
-      try {return await item.use();}
+      try {return await (slot?item.use({spell:{slot}},{configure:true}):item.use());}
       finally {inUse.delete(key);}
     },
     error:report,
