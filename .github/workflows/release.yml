@@ -1,0 +1,65 @@
+name: Release Spell Lens
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: spell-lens-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check whether this version is already released
+        id: version
+        run: |
+          tag="v$(node -p "require('./module.json').version")"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Test
+        if: steps.version.outputs.publish == 'true'
+        run: node --test tests/*.test.mjs
+      - name: Build and verify ZIP
+        if: steps.version.outputs.publish == 'true'
+        env:
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          mkdir -p dist/spell-lens
+          cp README.md geometry.mjs main.mjs model.mjs view.mjs widget.mjs lens.css widget.css dist/spell-lens/
+          node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          import fs from "node:fs";
+
+          const manifest = JSON.parse(fs.readFileSync("module.json", "utf8"));
+          const tag = process.env.RELEASE_TAG;
+          assert.equal(tag, "v" + manifest.version);
+          const releases = process.env.GITHUB_SERVER_URL + "/" + process.env.GITHUB_REPOSITORY + "/releases";
+          assert.equal(manifest.manifest, releases + "/latest/download/module.json");
+          manifest.download = releases + "/download/" + tag + "/spell-lens.zip";
+          for (const file of [...manifest.esmodules, ...manifest.styles]) {
+            assert(fs.existsSync("dist/spell-lens/" + file), "Missing module file: " + file);
+          }
+          fs.writeFileSync("dist/spell-lens/module.json", JSON.stringify(manifest, null, 2) + "\n");
+          JS
+          (cd dist && zip -rq spell-lens.zip spell-lens)
+          unzip -t dist/spell-lens.zip
+      - name: Publish GitHub release
+        if: steps.version.outputs.publish == 'true'
+        env:
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          gh release create "$RELEASE_TAG" dist/spell-lens/module.json dist/spell-lens.zip \
+            --target "$GITHUB_SHA" --latest --title "Spell Lens $RELEASE_TAG" --generate-notes
