@@ -1,3 +1,4 @@
+import {spellAccent,spellTitle} from "../view.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {bounds,dice,filterSpells,readSpell,upcastSlots} from "../model.mjs";
@@ -64,4 +65,36 @@ test("Редакции, авторские источники, ё/е, соста
   assert.deepEqual(get({origin:"r:2024"}),[other]);
   assert.deepEqual(get({star:true,favorites:new Set()}),[]);
   assert.deepEqual(get({query:"2014 книга"}),[spell]);
+});
+
+test("Порядок листа внутри круга сохраняется при фильтрации и добавлении в избранное",()=>{
+  const spells = [["А",1,100],["Я",1,10],["Б",1,10],["В",0,200]].map(([name,level,sort])=>
+    readSpell({id:name,name,sort,system:{level}}));
+  const names=state=>filterSpells(spells,{favorites:new Set(["А","Б"]),...state}).map(s=>s.name);
+  assert.deepEqual(names({}),["В","Я","Б","А"]);
+  assert.deepEqual(names({star:true}),["Б","А"]);
+  assert.deepEqual(names({alpha:true}),["А","Б","В","Я"]);
+});
+
+test("Подписи из листа очищаются без потери названий и количества целей",()=>{
+  const s=readSpell({name:"Слово [Word]",system:{level:1,source:{book:"PHB 2024",rules:"2024"}},
+    labels:{target:"6 undefined существ",activation:"Bonus Action"}});
+  assert.equal(s.target,"6 существ");
+  assert.equal(s.activation,"Бонусное действие");
+  assert.equal(s.citation,"PHB 2024");
+  assert.equal(spellTitle(s.name),"Слово <small>[Word]</small>");
+  assert.equal(spellTitle("<имя> [<книга>]"),"&lt;имя&gt; <small>[&lt;книга&gt;]</small>");
+});
+
+test("Состояние определяется по связанному эффекту, цвет урона сохраняется",()=>{
+  const save={ability:new Set(["wis"]),dc:{value:16}};
+  const effects=[{effect:{statuses:new Set(["charmed"])}}];
+  const accent=a=>spellAccent(make({},[a]));
+  assert.equal(accent({save}).motif,"");
+  assert.equal(accent({save,effects}).motif,"save");
+  assert.equal(accent({effects}).motif,"");
+  const mixed=accent({save,effects,labels:{damage:[{formula:"2d6",damageType:"fire"}]}});
+  assert.equal(mixed.motif,"save");
+  assert.equal(mixed.tint,"#cc8835");
+  assert.equal(accent({type:"heal",labels:{damage:[{formula:"2d4+5",damageType:"healing"}]}}).motif,"heal");
 });

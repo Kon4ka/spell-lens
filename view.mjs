@@ -18,6 +18,29 @@ const btn = (key,body,label,pressed,cls="") => `<button type="button" class="${c
 const select = (field,name,options) => `<select data-field="${field}" aria-label="${name}"><option value="">${name}</option>${Object.entries(options).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select>`;
 const badge = (text,title) => `<span class="sl-mark" title="${title}">${text}</span>`;
 const levelName = n => n ? `${n} круг` : "Заговор";
+const colors={
+  force:"#d54a4d",fire:"#cc8835",radiant:"#eec84b",acid:"#cfcb43",poison:"#a6c307",
+  necrotic:"#73d59a",healing:"#64e8dd",temphp:"#64e8dd",cold:"#41c5eb",
+  lightning:"#406fc1",thunder:"#ce7edf",psychic:"#e898e1",
+  piercing:"#9fbad1",bludgeoning:"#c3a380",slashing:"#d89480"
+};
+export const hue=d=>Object.hasOwn(colors,d?.keys[0])?colors[d.keys[0]]:"#d7c8ad";
+
+export function spellTitle(name) {
+  const match=name.match(/^(.+?)\s+\[([^\[\]]+)\]$/);
+  return match?`${esc(match[1])} <small>[${esc(match[2])}]</small>`:esc(name);
+}
+
+export function spellAccent(s) {
+  const first=s.acts.find(a=>a.damage.length)?.damage[0];
+  const control=s.acts.some(a=>a.statusSave);
+  return {
+    tint:first?hue(first):control?"#bb9ae8":"#d7c8ad",
+    motif:first?.heal?"heal":control?"save":"",
+    colored:!!first || control
+  };
+}
+
 const groups = s => s.acts.filter(a=>a.damage.length || a.checks.length);
 function stats(s,detail=false) {
   return groups(s).map(a => {
@@ -25,10 +48,10 @@ function stats(s,detail=false) {
     const onSave = {half:"При успехе — половина урона",none:"При успехе — без урона",full:"При успехе — полный урон"}[a.save];
     return `${detail && groups(s).length>1 ? `<div class="sl-caption">${title}</div>` : ""}
       <div class="sl-stat" title="${title}">
-        <span class="sl-check">${a.checks.map(esc).join("<br>") || "—"}</span>
+        <span class="sl-check">${a.checks.map(esc).join("<br>") || (detail?"":"—")}</span>
         <div>${a.damage.map(d=>{
           const k = d.heal ? "healing" : d.keys[0];
-          return `<div class="sl-roll"><strong>${esc(d.formula)||"—"}</strong><span>${d.range ?? "—"}</span><span class="sl-element sl-${Object.hasOwn(kindIcons,k)?k:"other"}">${kindIcons[k]?icon(kindIcons[k]):""}${esc(d.type)}</span></div>`;
+          return `<div class="sl-roll" style="--tint:${hue(d)}"><strong>${esc(d.formula)||"—"}</strong><span>${d.range ?? "—"}</span><span class="sl-element sl-${Object.hasOwn(kindIcons,k)?k:"other"}">${kindIcons[k]?icon(kindIcons[k]):""}${esc(d.type)}</span></div>`;
         }).join("")}</div>
       </div>${detail && onSave && a.damage.length?`<div class="sl-muted">${onSave}</div>`:""}`;
   }).join("");
@@ -40,7 +63,7 @@ function row(s,state) {
     <button type="button" data-cmd="pick" class="sl-pick" aria-label="${esc(s.name)}, закрепить просмотр">
       <span class="sl-tier" title="${levelName(s.level)}">${s.level}</span>
       <span class="sl-name">${s.img?`<img loading="lazy" alt="" src="${esc(s.img)}">`:icon(kindIcons[s.acts.flatMap(a=>a.damage)[0]?.keys[0]] || "magic")}
-        <span>${esc(s.name)}${s.conc?badge("К","Концентрация"):""}${s.ritual?badge("Р","Ритуал"):""}${s.uses?badge(esc(s.uses),"Использования"):""}${s.prepared?"":badge("−","Не подготовлено")}${s.duplicate?`<small>${esc([s.rules,s.book,s.source].filter(Boolean).join(" · ") || s.id)}</small>`:""}</span>
+        <span>${esc(s.name)}${s.conc?badge("К","Концентрация"):""}${s.ritual?badge("Р","Ритуал"):""}${s.uses?badge(esc(s.uses),"Использования"):""}${s.prepared?"":badge("−","Не подготовлено")}${s.duplicate?`<small>${esc([s.citation,s.source].filter(Boolean).join(" · ") || s.id)}</small>`:""}</span>
       </span>
       <span class="sl-time" title="${esc(s.activation)}">${esc(({action:"Дейст.",bonus:"Бонус",reaction:"Реакц."})[s.time] || s.activation || "—")}</span>
       <span class="sl-values">${stats(s) || `<span class="sl-muted">${esc([s.range,s.duration].filter(Boolean).join(" · ") || s.school)}</span>`}</span>
@@ -63,7 +86,7 @@ export function mount(root,api) {
       ${select("kind","Все эффекты",{damage:"Урон",heal:"Лечение",attack:"Атака",save:"Спасбросок",area:"По области",ritual:"Ритуал"})}
       ${select("focus","Концентрация",{free:"Без концентрации",conc:"Нужна концентрация"})}
       ${select("origin","Все книги",{})}
-      ${btn("sort","А–Я","Сортировать по алфавиту",false)}
+      ${btn("sort","А–Я","По алфавиту · повторное нажатие вернёт порядок листа",false)}
       ${btn("reset",icon("reset")+"Сброс","Сбросить фильтры и сортировку")}
       <span class="sl-active"></span>
     </div>
@@ -121,13 +144,16 @@ export function mount(root,api) {
     current=s?.id;
     const token=++version;
     selectedRow?.classList.remove("sl-selected");
-    if (!s) {preview.replaceChildren();return;}
+    if (!s) {preview.replaceChildren();preview.removeAttribute("data-motif");preview.style.removeProperty("--accent");return;}
+    const {motif,tint,colored}=spellAccent(s);
+    preview.dataset.motif=motif;
+    preview.style.setProperty("--accent",colored?tint:"transparent");
     selectedRow=rows.get(s.id).node;
     selectedRow.classList.add("sl-selected");
-    const values=[["Время",s.activation],["Дистанция",s.range],["Цель",s.target],["Длительность",s.duration],["Компоненты",s.components],["Класс",s.source],["Источник",[s.book,s.rules].filter(Boolean).join(" · ")],["Условие",s.condition]];
+    const values=[["Время",s.activation],["Дистанция",s.range],["Цель",s.target],["Длительность",s.duration],["Компоненты",s.components],["Класс",s.source],["Источник",s.citation],["Условие",s.condition]];
     preview.innerHTML=`<div class="sl-detail">
       <div class="sl-kicker">${esc([levelName(s.level),s.school].filter(Boolean).join(" · "))} ${btn("pin",icon("pin"),pinned?"Открепить":"Закрепить",!!pinned)}</div>
-      <div class="sl-title">${esc(s.name)}</div>
+      <div class="sl-title">${spellTitle(s.name)}</div>
       ${s.conc||s.ritual?`<div class="sl-tags">${[s.conc&&"Концентрация",s.ritual&&"Ритуал"].filter(Boolean).join(" · ")}</div>`:""}
       ${s.conc&&snapshot.concentration?`<div class="sl-warning">Уже есть концентрация · ${esc(snapshot.concentration)}</div>`:""}
       ${groups(s).length?`<div class="sl-box">${stats(s,true)}${s.acts.some(a=>a.damage.length)?'<div class="sl-muted">За один бросок · без усиления ячейкой</div>':""}</div>`:""}

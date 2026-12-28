@@ -7,7 +7,7 @@ test("Ряд и дуга остаются в пределах окна, кноп
     for(const x of [8,100,w/2-26,w-61]){
       const rail={left:x,right:x+53};
       for(const y of [42,135,h/2,h-120,h-42]){
-        for(const count of [1,2,3,5,7,9,10,19,32]){
+        for(const count of [1,2,3,4,5,6,7,8,9,10,12,14,17,19,32]){
           for(const mode of ["row","arc"]){
             const seen=[];
             let j=0,layout;

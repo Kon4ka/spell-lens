@@ -1,5 +1,5 @@
-import {isPrepared,readSpell} from "./model.mjs";
-import {esc} from "./view.mjs";
+import {isPrepared,readSpell,manualOrder} from "./model.mjs";
+import {esc,hue,spellTitle,spellAccent} from "./view.mjs";
 import {clamp,positionFan} from "./geometry.mjs";
 
 const symbols={
@@ -14,12 +14,6 @@ const symbols={
 const glyph=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${symbols[k]}"/></svg>`;
 const control=(cmd,body,label,attrs="")=>`<button type="button" data-slw="${cmd}" aria-label="${esc(label)}" ${attrs}>${body}</button>`;
 const title=text=>`title="${esc(text)}"`;
-const colors={
-  force:"#d54a4d",fire:"#cc8835",radiant:"#eec84b",acid:"#cfcb43",poison:"#a6c307",
-  necrotic:"#73d59a",healing:"#64e8dd",temphp:"#64e8dd",cold:"#41c5eb",
-  lightning:"#406fc1",thunder:"#ce7edf",psychic:"#e898e1"
-};
-const hue=d=>Object.hasOwn(colors,d?.keys[0])?colors[d.keys[0]]:"#d7c8ad";
 const join=xs=>xs.filter(Boolean).map(esc).join(" · ");
 const image=s=>s.img?`<img draggable="false" alt="" src="${esc(s.img)}">`:glyph("spark");
 const position=(x,y)=>`left:${x}px;top:${y}px`;
@@ -49,10 +43,11 @@ function tile(s,p,fav) {
   const shortTime={action:"Действ.",bonus:"Бонус",reaction:"Реакция"};
   const label=d?.formula?.replace(/\s/g,"") || s.acts.flatMap(a=>a.checks)[0]?.replace("Атака ","").replace(" Сл "," ") || shortTime[s.time] || s.activation || "—";
   const marks=[s.conc?"К":"",s.ritual?"Р":"",s.time==="bonus"?"Б":s.time==="reaction"?"↶":""].filter(Boolean).join(" ");
-  const info=join([s.name,s.rules,s.book]);
+  const info=join([s.name,s.citation]);
+  const {motif,tint,colored}=spellAccent(s);
   return control("spell",`<span class="slw-icon">${image(s)}${fav?glyph("star"):""}${marks?`<small>${marks}</small>`:""}</span>
     <strong>${esc(label)}${parts.length>1?" …":""}</strong>`,s.name,
-    `style="${position(p.x,p.y)};--tint:${hue(d)}" data-id="${esc(s.id)}" aria-description="${info}" aria-expanded="false"`);
+    `style="${position(p.x,p.y)};--tint:${tint};--accent:${colored?tint:"transparent"}" data-motif="${motif}" data-id="${esc(s.id)}" aria-description="${info}" aria-expanded="false"`);
 }
 
 function details(s,snap,fav,upcasts) {
@@ -77,8 +72,8 @@ function details(s,snap,fav,upcasts) {
   return `<div class="slw-scroll">
     <div class="slw-heading"><span>${join([s.level?`${s.level} круг`:"Заговор",s.school])}</span>
       ${control("favorite",glyph("star"),"Избранное",`aria-pressed="${fav}" title="Избранное"`)}</div>
-    <div class="slw-name">${esc(s.name)}</div>
-    <div class="slw-sub">${join([s.book,s.rules,s.source])}</div>
+    <div class="slw-name">${spellTitle(s.name)}</div>
+    <div class="slw-sub">${join([s.citation,s.source])}</div>
     ${lines}${warn}
     <div class="slw-props">${join([s.activation,s.range,s.target])}<br>${join([s.conc&&"Концентрация",s.ritual&&"Ритуал",s.duration,s.components])}</div>
     ${s.condition?`<div>${esc(s.condition)}</div>`:""}
@@ -155,29 +150,35 @@ export function mountWidget(root,api,options) {
     const rect=tileKey(id).getBoundingClientRect();
     tileKey(id).setAttribute("aria-expanded","true");
     const token=version;
+    const {motif,tint,colored}=spellAccent(active);
+    card.dataset.motif=motif;
+    card.style.setProperty("--accent",colored?tint:"transparent");
     card.innerHTML=details(active,snap,favorites.has(id),api.upcastOptions?.(id) ?? []);
     card.hidden=false;
     const {above,cardEdge,maxHeight,right,cardSide}=layout;
     if(cardSide){
-      const width=Math.min(326,cardSide.max-cardSide.min);
-      const maxHeight=Math.min(420,innerHeight-18);
+      const width=Math.min(362,cardSide.max-cardSide.min);
+      const maxHeight=Math.min(540,innerHeight-18);
       card.style.width=width+"px";
       card.style.maxHeight=maxHeight+"px";
       card.style.left=(right?cardSide.min:cardSide.max-width)+"px";
-      card.style.top=clamp(rect.top-56,9,innerHeight-maxHeight-9)+"px";
+      // Keep short previews beside the hovered tile as enriched content arrives.
+      card.style.setProperty("--origin",Math.max(9,rect.top-48)+"px");
+      card.style.top="var(--origin)";
       card.style.bottom="auto";
     }else{
       const bounds=rail.getBoundingClientRect();
       const available=right?innerWidth-bounds.right-16:bounds.left-16;
-      const width=Math.min(326,Math.max(250,available),innerWidth-16);
+      const width=Math.min(362,Math.max(250,available),innerWidth-16);
       card.style.width=width+"px";
-      card.style.maxHeight=Math.max(90,maxHeight)+"px";
+      card.style.maxHeight=clamp(maxHeight,90,540)+"px";
       const low=right&&available>=width?bounds.right+8:8;
       const high=!right&&available>=width?bounds.left-width-8:innerWidth-width-8;
       card.style.left=clamp(rect.left+rect.width/2-width/2,low,high)+"px";
       card.style.top=above?"auto":cardEdge+"px";
       card.style.bottom=above?innerHeight-cardEdge+"px":"auto";
     }
+    card.classList.toggle("beside",!!cardSide);
     card.classList.toggle("below",!cardSide&&!above);
     readTimer=setTimeout(async()=>{
       try{
@@ -198,7 +199,7 @@ export function mountWidget(root,api,options) {
     let base;
     if(arc){
       base=`<svg class="slw-curve" width="${span+w}" height="${bottom-y0}" style="${position(left,y0)}" fill="none" aria-hidden="true">
-      ${curves.map(path=>`<path d="${path}" stroke="#16141c" stroke-width="6"/><path d="${path}" stroke="#755e4a" stroke-width="2"/>`).join("")}</svg>`;
+      ${curves.map(path=>`<path d="${path}" stroke="#c3a576" stroke-opacity=".65" stroke-width="1.5"/>`).join("")}</svg>`;
     }else{
       base=`<div class="slw-bar" style="${position(left-6,y0-5)};width:${span+w+12}px"></div>`;
     }
@@ -216,8 +217,7 @@ export function mountWidget(root,api,options) {
       return;
     }
     fold();
-    subset=circles[n].sort((a,b)=>
-      Number(favorites.has(b.id))-Number(favorites.has(a.id)) || a.name.localeCompare(b.name,"ru"));
+    subset=circles[n];
     if(!subset.length)return;
     level=n;
     locked=lock;
@@ -241,6 +241,7 @@ export function mountWidget(root,api,options) {
     for(const item of snap.items){
       if(isPrepared(item))circles[item.system.level ?? 0]?.push(item);
     }
+    for(const circle of circles)circle.sort(manualOrder);
     const levels=Array.from({length:10},(_,i)=>9-i).filter(i=>showsCircle(i,snap.pools,circles[i]));
     root.hidden=!levels.some(n=>circles[n].length);
     if(root.hidden)return false;

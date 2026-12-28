@@ -1,11 +1,11 @@
 export const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 
 const EDGE=9, GAP=12, NAV_HEIGHT=28, CARD_MIN_HEIGHT=130;
-const ARC_WIDTH=56, ARC_HEIGHT=57;
+const ARC_WIDTH=56, ARC_HEIGHT=63;
 const RINGS={
-  outer:{x:174,y:192,angles:[-90,-64,-39,-13,13,39,64,90]},
-  middle:{x:112,y:131,angles:[-90,-55,-19,19,55,90]},
-  inner:{x:20,y:65,angles:[-90,0,90]}
+  outer:{x:174,y:212,angles:[-90,-64,-39,-13,13,39,64,90]},
+  middle:{x:112,y:145,angles:[-90,-55,-19,19,55,90]},
+  inner:{x:20,y:72,angles:[-90,0,90]}
 };
 
 // Each ring uses smaller horizontal radii than vertical radii to keep the
@@ -14,9 +14,9 @@ function arcRings(count){
   if(count>9)return [RINGS.outer,RINGS.middle,RINGS.inner];
   if(count>6)return [RINGS.middle,RINGS.inner];
   if(count===6)return [RINGS.middle];
-  if(count===5)return [{x:94,y:105,angles:[-90,-45,0,45,90]}];
-  if(count===4)return [{x:88,y:94,angles:[-90,-28,28,90]}];
-  if(count===3)return [{x:68,y:67,angles:[-90,0,90]}];
+  if(count===5)return [{x:94,y:116,angles:[-90,-45,0,45,90]}];
+  if(count===4)return [{x:88,y:104,angles:[-90,-28,28,90]}];
+  if(count===3)return [{x:68,y:74,angles:[-90,0,90]}];
   return [{x:38,y:36,angles:[-90,90].slice(0,count)}];
 }
 

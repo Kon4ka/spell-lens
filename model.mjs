@@ -24,7 +24,15 @@ export function bounds(formula) {
   return min === max ? String(min) : `${min}–${max}`;
 }
 
-function readActivity(a) {
+export const manualOrder = (a,b) => (a.sort ?? 0)-(b.sort ?? 0);
+
+function activationLabel(label,time) {
+  const match = String(label ?? "").trim().match(/^(?:1\s+)?(action|bonus action|reaction)$/i);
+  if (!match) return label || actions[time];
+  return {action:"Действие","bonus action":"Бонусное действие",reaction:"Реакция"}[match[1].toLowerCase()];
+}
+
+function readActivity(a,item) {
   const ability = list(a.save?.ability).map(k=>abilities[k] ?? k).join("/");
   const dc = a.save?.dc?.value;
   const hit = a.labels?.toHit;
@@ -38,7 +46,11 @@ function readActivity(a) {
     const type = keys.map(k=>types[k] ?? globalThis.CONFIG?.DND5E?.damageTypes?.[k]?.label ?? k).join(" / ") || part?.label?.replace(formula,"").trim() || "—";
     return {formula:dice(formula), range:bounds(formula), type, keys, heal:a.type === "heal" || keys.some(k=>["healing","temphp"].includes(k))};
   });
-  return {name:a.name, checks, damage, save:a.damage?.onSave, ability, hit};
+  const statusSave = !!a.save && list(a.effects).some(ref=>{
+    const effect = ref.effect ?? item.effects?.get?.(ref._id ?? ref.id) ?? ref;
+    return list(effect.statuses).length>0;
+  });
+  return {name:a.name, checks, damage, save:a.damage?.onSave, ability, hit, statusSave};
 }
 
 export function isPrepared(item) {
@@ -63,7 +75,7 @@ export function readSpell(item) {
   const conc = properties.has("concentration") || !!s.duration?.concentration;
   const ritual = properties.has("ritual") || s.method === "ritual";
   const prepared = isPrepared(item);
-  const acts = list(s.activities).filter(a=>!a.isRider && a.canUse!==false).map(readActivity);
+  const acts = list(s.activities).filter(a=>!a.isRider && a.canUse!==false).map(a=>readActivity(a,item));
   const damage = acts.flatMap(a=>a.damage);
   const time = s.activation?.type ?? "";
   const tags = [time, conc ? "conc" : "free", ritual && "ritual", damage.some(d=>!d.heal) && "damage",
@@ -73,12 +85,15 @@ export function readSpell(item) {
   const rules = s.source?.rules || "";
   const book = s.source?.custom || s.source?.book || s.source?.value || "";
   const source = item.actor?.spellcastingClasses?.[s.classIdentifier]?.name ?? "";
-  const search = norm([item.name,school,rules,book,s.source?.book,source,l.activation,actions[time],l.target,l.range,l.duration,l.materials,
+  const activation = activationLabel(l.activation,time);
+  const target = String(l.target ?? "").replace(/\bundefined\b/gi,"").replace(/\s+/g," ").trim();
+  const citation = [book,rules && !String(book).includes(rules) && rules].filter(Boolean).join(" · ");
+  const search = norm([item.name,school,rules,book,s.source?.book,source,activation,l.activation,actions[time],target,l.range,l.duration,l.materials,
     conc && "концентрация", ritual && "ритуал", ...acts.flatMap(a=>[a.name,...a.checks]),
     ...damage.flatMap(d=>[d.type,d.formula,...d.keys])].filter(Boolean).join(" "));
-  return {id:item.id, name:item.name, img:item.img, level, prepared, conc, ritual, time, tags, school, search, acts,
+  return {id:item.id, sort:item.sort ?? 0, citation, name:item.name, img:item.img, level, prepared, conc, ritual, time, tags, school, search, acts,
     method:s.method, usable:acts.length>0, material:l.materials, schoolId:s.school,
-    duration:l.duration, activation:l.activation ?? actions[time], range:l.range, target:l.target,
+    duration:l.duration, activation, range:l.range, target,
     components:l.components?.full ?? l.components?.vsm, condition:s.activation?.condition, source, book, rules,
     uses:s.uses?.max ? `${s.uses.value ?? Number(s.uses.max)-Number(s.uses.spent ?? 0)}/${s.uses.max}` : ""};
 }
@@ -90,5 +105,5 @@ export function filterSpells(spells, state) {
     && (state.level == null || state.level === s.level) && (!state.time || state.time === s.time)
     && (!state.kind || s.tags.includes(state.kind)) && (!state.focus || s.tags.includes(state.focus))
     && words.every(w=>s.search.includes(w)))
-    .sort((a,b)=>(state.alpha ? 0 : a.level-b.level) || a.name.localeCompare(b.name,"ru"));
+    .sort((a,b)=>state.alpha ? a.name.localeCompare(b.name,"ru") : a.level-b.level || manualOrder(a,b));
 }
