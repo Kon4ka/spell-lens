@@ -21,7 +21,7 @@ function catalogPart(part,healing=false){
   const range=bounds(raw), limits=range?.split("–").map(Number);
   const mean=limits?(limits[0]+limits.at(-1))/2:null;
   const type=keys.map(k=>types[k] ?? globalThis.CONFIG?.DND5E?.damageTypes?.[k]?.label ?? k).join(" / ");
-  return {keys,type:type||"Без типа",formula:dice(raw)||"—",range,mean,heal:healing||keys.some(k=>k==="healing"||k==="temphp")};
+  return {keys,type:type||"Без типа",formula:dice(raw)||"—",range,mean,max:limits?.at(-1) ?? null,heal:healing||keys.some(k=>k==="healing"||k==="temphp")};
 }
 
 export function catalogSpell(item,{uuid,pack,classes=[]}){
@@ -36,11 +36,14 @@ export function catalogSpell(item,{uuid,pack,classes=[]}){
   const book=String(src.custom || src.book || src.value || (typeof src==="string"?src:""));
   const rules=String(src.rules || "");
   const source=[book||pack,rules&&!String(book||pack).includes(rules)&&rules].filter(Boolean).join(" · ");
-  const parts=[],averages=[];
+  const parts=[],averages=[],maxima=[];
   function append(group){
     parts.push(...group);
     const damage=group.filter(d=>!d.heal);
-    if(damage.length && damage.every(d=>d.mean!=null))averages.push(damage.reduce((total,d)=>total+d.mean,0));
+    if(damage.length && damage.every(d=>d.range!==null)){
+      averages.push(damage.reduce((total,d)=>total+d.mean,0));
+      maxima.push(damage.reduce((total,d)=>total+d.max,0));
+    }
   }
   for(const a of activities){
     const heal=a.type==="heal";
@@ -51,6 +54,7 @@ export function catalogSpell(item,{uuid,pack,classes=[]}){
     append(sys.damage.parts.map(p=>catalogPart(Array.isArray(p)?{formula:p[0],damageType:p[1]}:p,sys.actionType==="heal")));
   }
   const mean=averages.length?Math.max(...averages):null;
+  const max=maxima.length?Math.max(...maxima):null;
   const tags=[ritual&&"ritual",parts.some(d=>d.heal)&&"heal",parts.some(d=>!d.heal)&&"damage",
     activities.some(a=>a.save||a.type==="save")&&"save",activities.some(a=>a.type==="attack")&&"attack"].filter(Boolean);
   const range=sys.range ?? {};
@@ -58,7 +62,7 @@ export function catalogSpell(item,{uuid,pack,classes=[]}){
     (range.value?`${range.value} ${({ft:"фт",mi:"миль",m:"м",km:"км"})[range.units]??range.units??""}`:item.labels?.range||"");
   const name=String(item.name||"Без названия"),level=Number(sys.level||0);
   const search=norm([name,school,source,pack,...classes,activationText,ritual&&"ритуал",...parts.flatMap(d=>[d.formula,d.type,...d.keys])].filter(Boolean).join(" "));
-  return {uuid,name,img:item.img,level,time,activation:activationText,conc,ritual,school,source,book,rules,pack,classes,parts,mean,tags,search,distance};
+  return {uuid,name,img:item.img,level,time,activation:activationText,conc,ritual,school,source,book,rules,pack,classes,parts,mean,max,tags,search,distance};
 }
 
 // The system browser matches list identifiers as well as direct spell UUIDs.
@@ -133,21 +137,51 @@ function queryTest(query){
   const words=text.split(/\s+/).filter(Boolean);
   return s=>checks.every(test=>test(s))&&words.every(w=>s.search.includes(w));
 }
+const catalogFacets={
+  level:(s,v)=>s.level===Number(v),
+  time:(s,v)=>s.time===v,
+  focus:s=>s.conc,
+  element:(s,v)=>s.parts.some(d=>d.keys.includes(v)),
+  kind:(s,v)=>s.tags.includes(v),
+  cls:(s,v)=>s.classes.includes(v),
+  school:(s,v)=>s.school===v,
+  rules:(s,v)=>s.rules===v,
+  book:(s,v)=>s.book===v,
+  pack:(s,v)=>s.pack===v
+};
+
+function compileFacets(facets){
+  return Array.from(facets ?? [],([key,states])=>{
+    const matches=catalogFacets[key];
+    const include=[],exclude=[];
+    for(const [value,status] of states)(status==="include"?include:exclude).push(value);
+    return s=>!exclude.some(value=>matches(s,value)) &&
+      (!include.length || include.some(value=>matches(s,value)));
+  });
+}
+
 export function findCatalog(rows,state){
-  const match=queryTest(state.query), byDamage=state.order==="high"||state.order==="low";
+  const match=queryTest(state.query);
+  const facets=compileFacets(state.facets);
+  const metric=state.order?.startsWith("max-")?"max":"mean";
+  const byDamage=["high","low","max-high","max-low"].includes(state.order);
+  const direction=state.order?.endsWith("high")?-1:1;
   return rows.filter(s=>(state.level==null||s.level===state.level) &&
     (!state.focus||s.conc===(state.focus==="yes")) &&
     (!state.time||s.time===state.time) && (!state.school||s.school===state.school) &&
     (!state.element||s.parts.some(d=>d.keys.includes(state.element))) &&
     (!state.kind||s.tags.includes(state.kind)) && (!state.cls||s.classes.includes(state.cls)) &&
     (!state.rules||s.rules===state.rules) && (!state.book||s.book===state.book) &&
-    (!state.pack||s.pack===state.pack) && match(s))
+    (!state.pack||s.pack===state.pack) && facets.every(test=>test(s)) && match(s))
     .sort((a,b)=>{
       if(state.group && a.level!==b.level)return a.level-b.level;
-      if(byDamage && a.mean!==b.mean){
-        if(a.mean===null)return 1;
-        if(b.mean===null)return -1;
-        return (a.mean-b.mean)*(state.order==="high"?-1:1);
+      if(byDamage){
+        const left=a[metric] ?? null, right=b[metric] ?? null;
+        if(left!==right){
+          if(left===null)return 1;
+          if(right===null)return -1;
+          return (left-right)*direction;
+        }
       }
       return collate.compare(a.name,b.name)||collate.compare(a.source,b.source)||collate.compare(a.uuid,b.uuid);
     });

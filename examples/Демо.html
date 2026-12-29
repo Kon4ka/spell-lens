@@ -171,23 +171,40 @@
 .slc-main{min-height:0;display:flex;flex:1}
 .slc-filters,.slc-scroll{overflow:auto;scrollbar-color:#746967 transparent;scrollbar-width:thin;overscroll-behavior:contain}
 .slc-filters{flex:0 0 220px;padding:12px;background:#201f24;border-right:1px solid var(--edge)}
-.slc-caption{justify-content:space-between;margin-bottom:12px}
+.slc-caption{justify-content:space-between}
+.slc-cycle-help{margin:5px 0 10px;color:var(--dim);font-size:11px}
+.sl-catalog .slc-facet[data-state=include]{background:#314644;color:#a6e3d8}
+.sl-catalog .slc-facet[data-state=exclude]{background:#503235;color:#ffd2d4}
+.sl-catalog .slc-facet[data-state=include]::after,
+.sl-catalog .slc-facet[data-state=exclude]::after{
+  display:inline;position:static;color:inherit;font-size:12px;line-height:1;
+}
+.sl-catalog .slc-facet[data-state=include]::after{content:"✓"}
+.sl-catalog .slc-facet[data-state=exclude]::after{content:"−"}
+.slc-facet-group{background:#29282e;border-radius:4px;font-size:12px}
+.slc-facet-group summary{padding:7px;cursor:pointer}
+.slc-facet-group summary span{float:right;color:var(--gold);white-space:pre}
+.slc-facet-group>div{display:grid;gap:3px;padding:0 4px 5px;max-height:168px;overflow:auto;scrollbar-width:thin}
+.sl-catalog .slc-facet-group button.slc-facet{justify-content:space-between;text-align:left;height:auto;min-height:26px;padding:4px 6px}
+.slc-unavailable{padding:4px;color:var(--dim)}
 .slc-caption strong{font-weight:600;letter-spacing:.3px}
 .sl-catalog .slc-caption button{background:none;color:var(--gold);font-size:12px;padding:0;height:22px}
 .slc-label{margin:12px 0 5px;color:#c7c1bc;font-size:12px;gap:4px}
 .slc-levels,.slc-times,.slc-selects{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
-.sl-catalog .slc-filters button:not([data-do]),.sl-catalog .slc-filters select{padding:0 5px;height:28px}
+.sl-catalog .slc-filters button:not([data-do]){padding:0 5px;height:28px}
 .sl-catalog .slc-levels button{font-weight:600;font-size:14px}
-.sl-catalog .slc-levels button[aria-pressed=true]{color:#ffe8b1;background:#5d4834}
+.sl-catalog .slc-levels button.slc-facet{gap:1px}
 .slc-times{grid-template-columns:1fr 1fr;margin-bottom:4px}
-.sl-catalog .slc-times button{justify-content:flex-start;font-size:12px;gap:4px}
-.sl-catalog .slc-filters select{width:100%;font-size:12.5px}
-.slc-focus{gap:4px}
+.sl-catalog .slc-times button{justify-content:flex-start;font-size:12px;gap:3px}
+.slc-times .slc-facet>span:not(.sl-glyph){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slc-focus{margin-top:8px}
 .slc-focus button{flex:1}
 .slc-selects{grid-template-columns:minmax(0,1fr);gap:5px;margin-top:14px;padding-top:12px;border-top:1px solid var(--edge)}
-.slc-selects select:disabled{opacity:.55}
 .slc-results{flex:1;min-width:0;display:flex;flex-direction:column}
 .slc-tools,.slc-footer{padding:7px 12px;color:var(--dim);font-size:12px}
+.slc-tools{flex-wrap:wrap}
+.slc-ranges{display:inline-flex;align-items:center;gap:5px;color:var(--ink);cursor:pointer}
+.sl-panel .slc-ranges input[type=checkbox]{width:15px;height:15px;flex:none;padding:0;accent-color:#7fac9e}
 .slc-tools b{font-size:13px;color:var(--ink);font-weight:500}
 .slc-spacer{flex:1}
 .slc-tools button,.slc-tools select{height:27px}
@@ -452,7 +469,7 @@ function catalogPart(part,healing=false){
   const range=bounds(raw), limits=range?.split("–").map(Number);
   const mean=limits?(limits[0]+limits.at(-1))/2:null;
   const type=keys.map(k=>types[k] ?? globalThis.CONFIG?.DND5E?.damageTypes?.[k]?.label ?? k).join(" / ");
-  return {keys,type:type||"Без типа",formula:dice(raw)||"—",range,mean,heal:healing||keys.some(k=>k==="healing"||k==="temphp")};
+  return {keys,type:type||"Без типа",formula:dice(raw)||"—",range,mean,max:limits?.at(-1) ?? null,heal:healing||keys.some(k=>k==="healing"||k==="temphp")};
 }
 
 function catalogSpell(item,{uuid,pack,classes=[]}){
@@ -467,11 +484,14 @@ function catalogSpell(item,{uuid,pack,classes=[]}){
   const book=String(src.custom || src.book || src.value || (typeof src==="string"?src:""));
   const rules=String(src.rules || "");
   const source=[book||pack,rules&&!String(book||pack).includes(rules)&&rules].filter(Boolean).join(" · ");
-  const parts=[],averages=[];
+  const parts=[],averages=[],maxima=[];
   function append(group){
     parts.push(...group);
     const damage=group.filter(d=>!d.heal);
-    if(damage.length && damage.every(d=>d.mean!=null))averages.push(damage.reduce((total,d)=>total+d.mean,0));
+    if(damage.length && damage.every(d=>d.range!==null)){
+      averages.push(damage.reduce((total,d)=>total+d.mean,0));
+      maxima.push(damage.reduce((total,d)=>total+d.max,0));
+    }
   }
   for(const a of activities){
     const heal=a.type==="heal";
@@ -482,6 +502,7 @@ function catalogSpell(item,{uuid,pack,classes=[]}){
     append(sys.damage.parts.map(p=>catalogPart(Array.isArray(p)?{formula:p[0],damageType:p[1]}:p,sys.actionType==="heal")));
   }
   const mean=averages.length?Math.max(...averages):null;
+  const max=maxima.length?Math.max(...maxima):null;
   const tags=[ritual&&"ritual",parts.some(d=>d.heal)&&"heal",parts.some(d=>!d.heal)&&"damage",
     activities.some(a=>a.save||a.type==="save")&&"save",activities.some(a=>a.type==="attack")&&"attack"].filter(Boolean);
   const range=sys.range ?? {};
@@ -489,7 +510,7 @@ function catalogSpell(item,{uuid,pack,classes=[]}){
     (range.value?`${range.value} ${({ft:"фт",mi:"миль",m:"м",km:"км"})[range.units]??range.units??""}`:item.labels?.range||"");
   const name=String(item.name||"Без названия"),level=Number(sys.level||0);
   const search=norm([name,school,source,pack,...classes,activationText,ritual&&"ритуал",...parts.flatMap(d=>[d.formula,d.type,...d.keys])].filter(Boolean).join(" "));
-  return {uuid,name,img:item.img,level,time,activation:activationText,conc,ritual,school,source,book,rules,pack,classes,parts,mean,tags,search,distance};
+  return {uuid,name,img:item.img,level,time,activation:activationText,conc,ritual,school,source,book,rules,pack,classes,parts,mean,max,tags,search,distance};
 }
 
 // The system browser matches list identifiers as well as direct spell UUIDs.
@@ -564,21 +585,51 @@ function queryTest(query){
   const words=text.split(/\s+/).filter(Boolean);
   return s=>checks.every(test=>test(s))&&words.every(w=>s.search.includes(w));
 }
+const catalogFacets={
+  level:(s,v)=>s.level===Number(v),
+  time:(s,v)=>s.time===v,
+  focus:s=>s.conc,
+  element:(s,v)=>s.parts.some(d=>d.keys.includes(v)),
+  kind:(s,v)=>s.tags.includes(v),
+  cls:(s,v)=>s.classes.includes(v),
+  school:(s,v)=>s.school===v,
+  rules:(s,v)=>s.rules===v,
+  book:(s,v)=>s.book===v,
+  pack:(s,v)=>s.pack===v
+};
+
+function compileFacets(facets){
+  return Array.from(facets ?? [],([key,states])=>{
+    const matches=catalogFacets[key];
+    const include=[],exclude=[];
+    for(const [value,status] of states)(status==="include"?include:exclude).push(value);
+    return s=>!exclude.some(value=>matches(s,value)) &&
+      (!include.length || include.some(value=>matches(s,value)));
+  });
+}
+
 function findCatalog(rows,state){
-  const match=queryTest(state.query), byDamage=state.order==="high"||state.order==="low";
+  const match=queryTest(state.query);
+  const facets=compileFacets(state.facets);
+  const metric=state.order?.startsWith("max-")?"max":"mean";
+  const byDamage=["high","low","max-high","max-low"].includes(state.order);
+  const direction=state.order?.endsWith("high")?-1:1;
   return rows.filter(s=>(state.level==null||s.level===state.level) &&
     (!state.focus||s.conc===(state.focus==="yes")) &&
     (!state.time||s.time===state.time) && (!state.school||s.school===state.school) &&
     (!state.element||s.parts.some(d=>d.keys.includes(state.element))) &&
     (!state.kind||s.tags.includes(state.kind)) && (!state.cls||s.classes.includes(state.cls)) &&
     (!state.rules||s.rules===state.rules) && (!state.book||s.book===state.book) &&
-    (!state.pack||s.pack===state.pack) && match(s))
+    (!state.pack||s.pack===state.pack) && facets.every(test=>test(s)) && match(s))
     .sort((a,b)=>{
       if(state.group && a.level!==b.level)return a.level-b.level;
-      if(byDamage && a.mean!==b.mean){
-        if(a.mean===null)return 1;
-        if(b.mean===null)return -1;
-        return (a.mean-b.mean)*(state.order==="high"?-1:1);
+      if(byDamage){
+        const left=a[metric] ?? null, right=b[metric] ?? null;
+        if(left!==right){
+          if(left===null)return 1;
+          if(right===null)return -1;
+          return (left-right)*direction;
+        }
       }
       return collate.compare(a.name,b.name)||collate.compare(a.source,b.source)||collate.compare(a.uuid,b.uuid);
     });
@@ -589,32 +640,39 @@ function findCatalog(rows,state){
 
 
 const pageSize=80;
-const startState=()=>({query:"",level:null,time:"",focus:"",order:"name",group:true});
+const startState=()=>({query:"",facets:new Map(),order:"name",group:true});
 const timeOptions={action:"Действие",bonus:"Бонусное",free:"Свободное",reaction:"Реакция"};
 const timeUnits={minute:"Минуты",hour:"Часы",day:"Дни",special:"Особое"};
-const meanHelp="Средний урон за один бросок без усиления. Для разных действий берётся наибольшее значение. Лечение не учитывается.";
+const damageHelp="Урон за одно применение без усиления. Из альтернативных действий берётся наибольшее значение. Лечение не учитывается.";
+const orderOptions={"name":"Название А–Я","high":"Средний ↓","low":"Средний ↑","max-high":"Максимум ↓","max-low":"Максимум ↑"};
+const facetStatus={neutral:"Включить",include:"Исключить",exclude:"Снять фильтр"};
+function facetButton(facet,value,label,symbol=""){
+  return `<button type="button" class="slc-facet" data-facet="${facet}" data-value="${esc(value)}"
+    data-label="${esc(label)}" role="checkbox" aria-checked="false">${symbol}<span>${esc(label)}</span></button>`;
+}
 const option=(key,name)=>`<option value="${esc(key)}">${esc(name)}</option>`;
-const listOptions=(all,obj)=>option("",all)+Object.entries(obj).map(([k,v])=>option(k,v)).join("");
 const modeIcon=table=>`<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="${table?"M2 3h16v14H2zM2 8h16M2 12h16M8 3v14":"M2 4h2m2 0h12M2 10h2m2 0h12M2 16h2m2 0h12"}"/></svg>`;
-function spellRow(s,index){
+function spellRow(s,index,{ranges,metric}){
   const marks=castingIcon(s.time,s.activation)+(s.conc?castingIcon("conc"):"")+(s.ritual?'<span class="sl-mark" title="Ритуал">Р</span>':"");
   const info=[s.school,s.distance,s.classes.join(", ")].filter(Boolean).join(" · ");
   const rolls=s.parts.map(d=>{
     const symbol=Object.hasOwn(kindIcons,d.keys[0])?icon(kindIcons[d.keys[0]]):"";
-    return `<span class="slc-roll" style="--tint:${hue(d)}"><b>${esc(d.formula)}</b><span>${symbol}${esc(d.type)}</span></span>`;
+    const display=ranges?(d.range ?? d.formula):d.formula;
+    return `<span class="slc-roll" style="--tint:${hue(d)}"><b title="${esc(d.formula)}">${esc(display)}</b><span>${symbol}${esc(d.type)}</span></span>`;
   }).join("");
+  const score=s[metric];
   return `<button type="button" class="slc-row" draggable="true" data-entry="${index}" title="${esc([s.name,info,s.pack].filter(Boolean).join("\n"))}">
     <span class="slc-identity"><span class="slc-art">${s.img?`<img draggable="false" loading="lazy" src="${esc(s.img)}" alt="">`:icon(kindIcons[s.parts[0]?.keys[0]]||"magic")}</span>
     <span>${esc(s.name)}<small>${esc(info)}</small></span></span>
     <span class="slc-level">${s.level}</span><span class="slc-marks">${marks}</span>
-    <span class="slc-rolls">${rolls||"—"}</span><span class="slc-mean">${s.mean==null?"—":String(s.mean).replace(".",",")}</span>
+    <span class="slc-rolls">${rolls||"—"}</span><span class="slc-mean">${score==null?"—":String(score).replace(".",",")}</span>
     <span class="slc-source" title="${esc(s.pack)}">${esc(s.source)}</span></button>`;
 }
 
 function mountLibrary(host,api,back){
   const $=selector=>host.querySelector(selector);
   const filters={element:"Тип урона или лечение",kind:"Эффект",cls:"Класс",school:"Школа",rules:"Редакция",book:"Книга",pack:"Компендиум"};
-  let state=startState(),rows=[],visible=[],page=0,mode="table",loading=true,request,timer;
+  let state=startState(),rows=[],visible=[],page=0,mode="table",ranges=false,loading=true,request,timer;
   host.className="sl-catalog";
   host.innerHTML=`<div class="slc-top">
     <button type="button" data-do="back" title="Вернуться к персонажу">${icon("arrow")} К персонажу</button>
@@ -625,22 +683,23 @@ function mountLibrary(host,api,back){
     <div class="slc-main">
     <aside class="slc-filters">
       <div class="slc-caption"><strong>Фильтры</strong><button type="button" data-do="reset">Сбросить</button></div>
+      <p class="slc-cycle-help">Клик · включить → исключить → снять</p>
       <div class="slc-label">Круг</div>
-      <div class="slc-levels">${Array.from({length:10},(_,i)=>`<button type="button" data-circle="${i}" title="${i?i+" круг":"Заговоры"}">${i}</button>`).join("")}</div>
+      <div class="slc-levels">${Array.from({length:10},(_,i)=>facetButton("level",i,String(i))).join("")}</div>
       <div class="slc-label">Время накладывания</div>
-      <div class="slc-times">${Object.entries(timeOptions).map(([k,v])=>`<button type="button" data-time="${k}">${castingIcon(k)}${v}</button>`).join("")}</div>
-      <select data-filter="time" aria-label="Другое время"></select>
-      <div class="slc-label">${castingIcon("conc")} Концентрация</div>
-      <div class="slc-focus"><button type="button" data-focus="">Все</button><button type="button" data-focus="yes">Нужна</button><button type="button" data-focus="no">Без</button></div>
-      <div class="slc-selects">${Object.entries(filters).map(([k,v])=>`<select aria-label="${v}" data-filter="${k}">${option("",v)}</select>`).join("")}</div>
+      <div class="slc-times">${Object.entries(timeOptions).map(([k,v])=>facetButton("time",k,v,castingIcon(k))).join("")}</div>
+      <details class="slc-facet-group" data-options="time"><summary>Другое время <span></span></summary><div></div></details>
+      <div class="slc-focus">${facetButton("focus","yes","Концентрация",castingIcon("conc"))}</div>
+      <div class="slc-selects">${Object.entries(filters).map(([k,v])=>`<details class="slc-facet-group" data-options="${k}"><summary>${v} <span></span></summary><div></div></details>`).join("")}</div>
     </aside>
     <div class="slc-results">
     <div class="slc-tools"><b aria-live="polite"></b><span class="slc-spacer"></span>
+      <label class="slc-ranges"><input type="checkbox" data-display="ranges"> Диапазоны урона вместо кубов</label>
       <button type="button" data-do="group">По кругам</button>
-      <select aria-label="Сортировка" data-filter="order" title="${meanHelp}">${option("name","Название А–Я")+option("high","Урон ↓")+option("low","Урон ↑")}</select>
+      <select aria-label="Сортировка" data-filter="order" title="${damageHelp}">${Object.entries(orderOptions).map(([k,v])=>option(k,v)).join("")}</select>
     </div>
     <div class="slc-notice" hidden></div>
-    <div class="slc-scroll"><div class="slc-head"><span>Заклинание</span><span>Круг</span><span>Время</span><span>Кубы и тип</span><button type="button" title="${meanHelp}" data-do="mean">Ср. ↓</button><span>Источник</span></div>
+    <div class="slc-scroll"><div class="slc-head"><span>Заклинание</span><span>Круг</span><span>Время</span><span data-roll-label>Кубы и тип</span><button type="button" title="${damageHelp}" data-do="score">Ср.</button><span>Источник</span></div>
       <div class="slc-items"></div></div>
     <div class="slc-footer"><span>${api.libraryDrop?"Демо · перетащите заклинание сюда":"Клик открывает заклинание · Перетащите строку на лист персонажа"}</span><span class="slc-spacer"></span>
       <button type="button" data-do="prev" aria-label="Назад">‹</button><span class="slc-page"></span><button type="button" data-do="next" aria-label="Далее">›</button>
@@ -653,27 +712,53 @@ function mountLibrary(host,api,back){
     const keys=new Set(rows.flatMap(s=>s.parts.flatMap(d=>d.keys)));
     options.element=Object.fromEntries([...keys].map(k=>[k,types[k]||globalThis.CONFIG?.DND5E?.damageTypes?.[k]?.label||k]).sort((a,b)=>a[1].localeCompare(b[1],"ru")));
     options.cls=names("classes");
-    for(const k of Object.keys(filters)){
-      const el=$('[data-filter="'+k+'"]');
-      el.innerHTML=listOptions(filters[k],options[k]??names(k));
-      el.disabled=el.length===1;
-      if(state[k] && !Array.from(el.options).some(o=>o.value===state[k]))state[k]="";
-    }
+    for(const key of Object.keys(filters))setOptions(key,options[key]??names(key));
     const units={...timeUnits};
     for(const row of rows)if(row.time && !timeOptions[row.time] && !units[row.time])units[row.time]=row.activation;
-    $('[data-filter=time]').innerHTML=listOptions("Другое время",units);
+    setOptions("time",units,Object.keys(timeOptions));
+  }
+  function setOptions(key,options,extraValues=[]){
+    const group=$('[data-options="'+key+'"]');
+    group.querySelector("div").innerHTML=Object.entries(options)
+      .map(([value,label])=>facetButton(key,value,label)).join("") || '<span class="slc-unavailable">Нет вариантов</span>';
+    const active=state.facets.get(key);
+    if(!active)return;
+    const valid=new Set([...Object.keys(options),...extraValues]);
+    for(const value of active.keys())if(!valid.has(value))active.delete(value);
+    if(!active.size)state.facets.delete(key);
+  }
+  function cycleFacet(key,value){
+    const values=state.facets.get(key) ?? new Map();
+    const status=values.get(value);
+    if(status==="exclude")values.delete(value);
+    else values.set(value,status==="include"?"exclude":"include");
+    if(values.size)state.facets.set(key,values);
+    else state.facets.delete(key);
   }
   function controls(){
-    for(const b of host.querySelectorAll("button[data-circle],button[data-time],button[data-focus],button[data-mode],[data-do=group]")){
-      const d=b.dataset;
-      const active=d.mode?d.mode===mode:d.time?d.time===state.time:d.circle?Number(d.circle)===state.level:d.focus!=null?d.focus===state.focus:state.group;
-      b.setAttribute("aria-pressed",active);
+    for(const button of host.querySelectorAll(".slc-facet")){
+      const {facet,value,label}=button.dataset;
+      const status=state.facets.get(facet)?.get(value) ?? "neutral";
+      button.dataset.state=status;
+      button.setAttribute("aria-checked",{neutral:"false",include:"true",exclude:"mixed"}[status]);
+      button.setAttribute("aria-label",status==="exclude"?label+" · исключено":label);
+      button.title=facetStatus[status]+" · "+label;
     }
-    for(const el of host.querySelectorAll("select")){
-      const key=el.dataset.filter;
-      el.value=key==="time" && timeOptions[state.time]?"":state[key]??"";
+    for(const group of host.querySelectorAll("[data-options]")){
+      const active=Array.from(state.facets.get(group.dataset.options) ?? [])
+        .filter(([value])=>group.dataset.options!=="time" || !Object.hasOwn(timeOptions,value))
+        .map(([,status])=>status);
+      const included=active.filter(status=>status==="include").length;
+      const excluded=active.length-included;
+      group.querySelector("summary span").textContent=[included&&"✓ "+included,excluded&&"− "+excluded].filter(Boolean).join("  ");
     }
-    $('[data-do=mean]').textContent=state.order==="low"?"Ср. ↑":state.order==="high"?"Ср. ↓":"Ср.";
+    for(const b of host.querySelectorAll("button[data-mode]"))b.setAttribute("aria-pressed",b.dataset.mode===mode);
+    $('[data-do=group]').setAttribute("aria-pressed",state.group);
+    $('[data-filter=order]').value=state.order;
+    $('[data-roll-label]').textContent=ranges?"Диапазон и тип":"Кубы и тип";
+    const metric=state.order.startsWith("max-")?"Макс.":"Ср.";
+    const suffix=state.order==="name"?"":state.order.endsWith("high")?" ↓":" ↑";
+    $('[data-do=score]').textContent=metric+suffix;
     host.dataset.mode=mode;
   }
   function draw(){
@@ -683,11 +768,12 @@ function mountLibrary(host,api,back){
     page=Math.max(0,Math.min(page,pages-1));
     count.textContent=`${visible.length} из ${rows.length}`;
     const offset=page*pageSize;
+    const metric=state.order.startsWith("max-")?"max":"mean";
     let last;
     items.innerHTML=visible.slice(offset,offset+pageSize).map((s,i)=>{
       const label=state.group&&s.level!==last?`<div class="slc-group">${s.level?s.level+" круг":"Заговоры"}</div>`:"";
       last=s.level;
-      return label+spellRow(s,i+offset);
+      return label+spellRow(s,i+offset,{ranges,metric});
     }).join("")||`<div class="sl-none">${rows.length?"Нет совпадений. Попробуйте снять часть фильтров.":"Нет доступных заклинаний. Проверьте права на компендиумы."}</div>`;
     $(".slc-scroll").scrollTop=0;
     $('[data-do=prev]').disabled=!page;
@@ -726,7 +812,17 @@ function mountLibrary(host,api,back){
     if(!signal.aborted){loading=false;apply();}
   }
   search.oninput=()=>{clearTimeout(timer);timer=setTimeout(apply,70);};
-  host.onchange=e=>{if(e.target.dataset.filter){state[e.target.dataset.filter]=e.target.value;apply();}};
+  host.onchange=e=>{
+    if(e.target.dataset.display==="ranges"){
+      ranges=e.target.checked;
+      const scroll=$(".slc-scroll").scrollTop;
+      draw();
+      $(".slc-scroll").scrollTop=scroll;
+    }else if(e.target.dataset.filter==="order"){
+      state.order=e.target.value;
+      apply();
+    }
+  };
   host.onkeydown=e=>{
     if(e.key!=="Escape")return;
     e.preventDefault();e.stopPropagation();
@@ -740,15 +836,16 @@ function mountLibrary(host,api,back){
       return;
     }
     if(d.mode){mode=d.mode;draw();return;}
-    if(d.circle)state.level=state.level===Number(d.circle)?null:Number(d.circle);
-    if(d.time)state.time=state.time===d.time?"":d.time;
-    if(d.focus!=null)state.focus=d.focus;
+    if(d.facet)cycleFacet(d.facet,d.value);
     switch(d.do){
       case "back":back();return;
       case "reset":state=startState();search.value="";break;
       case "reload":load();return;
       case "group":state.group=!state.group;break;
-      case "mean":state.order=state.order==="high"?"low":"high";break;
+      case "score":
+        if(state.order.startsWith("max-"))state.order=state.order==="max-high"?"max-low":"max-high";
+        else state.order=state.order==="high"?"low":"high";
+        break;
       case "prev":page--;draw();return;
       case "next":page++;draw();return;
     }

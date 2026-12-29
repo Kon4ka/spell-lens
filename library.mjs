@@ -3,32 +3,39 @@ import {types} from "./model.mjs";
 import {esc,icon,hue,kindIcons,castingIcon} from "./visual.mjs";
 
 const pageSize=80;
-const startState=()=>({query:"",level:null,time:"",focus:"",order:"name",group:true});
+const startState=()=>({query:"",facets:new Map(),order:"name",group:true});
 const timeOptions={action:"Действие",bonus:"Бонусное",free:"Свободное",reaction:"Реакция"};
 const timeUnits={minute:"Минуты",hour:"Часы",day:"Дни",special:"Особое"};
-const meanHelp="Средний урон за один бросок без усиления. Для разных действий берётся наибольшее значение. Лечение не учитывается.";
+const damageHelp="Урон за одно применение без усиления. Из альтернативных действий берётся наибольшее значение. Лечение не учитывается.";
+const orderOptions={"name":"Название А–Я","high":"Средний ↓","low":"Средний ↑","max-high":"Максимум ↓","max-low":"Максимум ↑"};
+const facetStatus={neutral:"Включить",include:"Исключить",exclude:"Снять фильтр"};
+function facetButton(facet,value,label,symbol=""){
+  return `<button type="button" class="slc-facet" data-facet="${facet}" data-value="${esc(value)}"
+    data-label="${esc(label)}" role="checkbox" aria-checked="false">${symbol}<span>${esc(label)}</span></button>`;
+}
 const option=(key,name)=>`<option value="${esc(key)}">${esc(name)}</option>`;
-const listOptions=(all,obj)=>option("",all)+Object.entries(obj).map(([k,v])=>option(k,v)).join("");
 const modeIcon=table=>`<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="${table?"M2 3h16v14H2zM2 8h16M2 12h16M8 3v14":"M2 4h2m2 0h12M2 10h2m2 0h12M2 16h2m2 0h12"}"/></svg>`;
-function spellRow(s,index){
+function spellRow(s,index,{ranges,metric}){
   const marks=castingIcon(s.time,s.activation)+(s.conc?castingIcon("conc"):"")+(s.ritual?'<span class="sl-mark" title="Ритуал">Р</span>':"");
   const info=[s.school,s.distance,s.classes.join(", ")].filter(Boolean).join(" · ");
   const rolls=s.parts.map(d=>{
     const symbol=Object.hasOwn(kindIcons,d.keys[0])?icon(kindIcons[d.keys[0]]):"";
-    return `<span class="slc-roll" style="--tint:${hue(d)}"><b>${esc(d.formula)}</b><span>${symbol}${esc(d.type)}</span></span>`;
+    const display=ranges?(d.range ?? d.formula):d.formula;
+    return `<span class="slc-roll" style="--tint:${hue(d)}"><b title="${esc(d.formula)}">${esc(display)}</b><span>${symbol}${esc(d.type)}</span></span>`;
   }).join("");
+  const score=s[metric];
   return `<button type="button" class="slc-row" draggable="true" data-entry="${index}" title="${esc([s.name,info,s.pack].filter(Boolean).join("\n"))}">
     <span class="slc-identity"><span class="slc-art">${s.img?`<img draggable="false" loading="lazy" src="${esc(s.img)}" alt="">`:icon(kindIcons[s.parts[0]?.keys[0]]||"magic")}</span>
     <span>${esc(s.name)}<small>${esc(info)}</small></span></span>
     <span class="slc-level">${s.level}</span><span class="slc-marks">${marks}</span>
-    <span class="slc-rolls">${rolls||"—"}</span><span class="slc-mean">${s.mean==null?"—":String(s.mean).replace(".",",")}</span>
+    <span class="slc-rolls">${rolls||"—"}</span><span class="slc-mean">${score==null?"—":String(score).replace(".",",")}</span>
     <span class="slc-source" title="${esc(s.pack)}">${esc(s.source)}</span></button>`;
 }
 
 export function mountLibrary(host,api,back){
   const $=selector=>host.querySelector(selector);
   const filters={element:"Тип урона или лечение",kind:"Эффект",cls:"Класс",school:"Школа",rules:"Редакция",book:"Книга",pack:"Компендиум"};
-  let state=startState(),rows=[],visible=[],page=0,mode="table",loading=true,request,timer;
+  let state=startState(),rows=[],visible=[],page=0,mode="table",ranges=false,loading=true,request,timer;
   host.className="sl-catalog";
   host.innerHTML=`<div class="slc-top">
     <button type="button" data-do="back" title="Вернуться к персонажу">${icon("arrow")} К персонажу</button>
@@ -39,22 +46,23 @@ export function mountLibrary(host,api,back){
     <div class="slc-main">
     <aside class="slc-filters">
       <div class="slc-caption"><strong>Фильтры</strong><button type="button" data-do="reset">Сбросить</button></div>
+      <p class="slc-cycle-help">Клик · включить → исключить → снять</p>
       <div class="slc-label">Круг</div>
-      <div class="slc-levels">${Array.from({length:10},(_,i)=>`<button type="button" data-circle="${i}" title="${i?i+" круг":"Заговоры"}">${i}</button>`).join("")}</div>
+      <div class="slc-levels">${Array.from({length:10},(_,i)=>facetButton("level",i,String(i))).join("")}</div>
       <div class="slc-label">Время накладывания</div>
-      <div class="slc-times">${Object.entries(timeOptions).map(([k,v])=>`<button type="button" data-time="${k}">${castingIcon(k)}${v}</button>`).join("")}</div>
-      <select data-filter="time" aria-label="Другое время"></select>
-      <div class="slc-label">${castingIcon("conc")} Концентрация</div>
-      <div class="slc-focus"><button type="button" data-focus="">Все</button><button type="button" data-focus="yes">Нужна</button><button type="button" data-focus="no">Без</button></div>
-      <div class="slc-selects">${Object.entries(filters).map(([k,v])=>`<select aria-label="${v}" data-filter="${k}">${option("",v)}</select>`).join("")}</div>
+      <div class="slc-times">${Object.entries(timeOptions).map(([k,v])=>facetButton("time",k,v,castingIcon(k))).join("")}</div>
+      <details class="slc-facet-group" data-options="time"><summary>Другое время <span></span></summary><div></div></details>
+      <div class="slc-focus">${facetButton("focus","yes","Концентрация",castingIcon("conc"))}</div>
+      <div class="slc-selects">${Object.entries(filters).map(([k,v])=>`<details class="slc-facet-group" data-options="${k}"><summary>${v} <span></span></summary><div></div></details>`).join("")}</div>
     </aside>
     <div class="slc-results">
     <div class="slc-tools"><b aria-live="polite"></b><span class="slc-spacer"></span>
+      <label class="slc-ranges"><input type="checkbox" data-display="ranges"> Диапазоны урона вместо кубов</label>
       <button type="button" data-do="group">По кругам</button>
-      <select aria-label="Сортировка" data-filter="order" title="${meanHelp}">${option("name","Название А–Я")+option("high","Урон ↓")+option("low","Урон ↑")}</select>
+      <select aria-label="Сортировка" data-filter="order" title="${damageHelp}">${Object.entries(orderOptions).map(([k,v])=>option(k,v)).join("")}</select>
     </div>
     <div class="slc-notice" hidden></div>
-    <div class="slc-scroll"><div class="slc-head"><span>Заклинание</span><span>Круг</span><span>Время</span><span>Кубы и тип</span><button type="button" title="${meanHelp}" data-do="mean">Ср. ↓</button><span>Источник</span></div>
+    <div class="slc-scroll"><div class="slc-head"><span>Заклинание</span><span>Круг</span><span>Время</span><span data-roll-label>Кубы и тип</span><button type="button" title="${damageHelp}" data-do="score">Ср.</button><span>Источник</span></div>
       <div class="slc-items"></div></div>
     <div class="slc-footer"><span>${api.libraryDrop?"Демо · перетащите заклинание сюда":"Клик открывает заклинание · Перетащите строку на лист персонажа"}</span><span class="slc-spacer"></span>
       <button type="button" data-do="prev" aria-label="Назад">‹</button><span class="slc-page"></span><button type="button" data-do="next" aria-label="Далее">›</button>
@@ -67,27 +75,53 @@ export function mountLibrary(host,api,back){
     const keys=new Set(rows.flatMap(s=>s.parts.flatMap(d=>d.keys)));
     options.element=Object.fromEntries([...keys].map(k=>[k,types[k]||globalThis.CONFIG?.DND5E?.damageTypes?.[k]?.label||k]).sort((a,b)=>a[1].localeCompare(b[1],"ru")));
     options.cls=names("classes");
-    for(const k of Object.keys(filters)){
-      const el=$('[data-filter="'+k+'"]');
-      el.innerHTML=listOptions(filters[k],options[k]??names(k));
-      el.disabled=el.length===1;
-      if(state[k] && !Array.from(el.options).some(o=>o.value===state[k]))state[k]="";
-    }
+    for(const key of Object.keys(filters))setOptions(key,options[key]??names(key));
     const units={...timeUnits};
     for(const row of rows)if(row.time && !timeOptions[row.time] && !units[row.time])units[row.time]=row.activation;
-    $('[data-filter=time]').innerHTML=listOptions("Другое время",units);
+    setOptions("time",units,Object.keys(timeOptions));
+  }
+  function setOptions(key,options,extraValues=[]){
+    const group=$('[data-options="'+key+'"]');
+    group.querySelector("div").innerHTML=Object.entries(options)
+      .map(([value,label])=>facetButton(key,value,label)).join("") || '<span class="slc-unavailable">Нет вариантов</span>';
+    const active=state.facets.get(key);
+    if(!active)return;
+    const valid=new Set([...Object.keys(options),...extraValues]);
+    for(const value of active.keys())if(!valid.has(value))active.delete(value);
+    if(!active.size)state.facets.delete(key);
+  }
+  function cycleFacet(key,value){
+    const values=state.facets.get(key) ?? new Map();
+    const status=values.get(value);
+    if(status==="exclude")values.delete(value);
+    else values.set(value,status==="include"?"exclude":"include");
+    if(values.size)state.facets.set(key,values);
+    else state.facets.delete(key);
   }
   function controls(){
-    for(const b of host.querySelectorAll("button[data-circle],button[data-time],button[data-focus],button[data-mode],[data-do=group]")){
-      const d=b.dataset;
-      const active=d.mode?d.mode===mode:d.time?d.time===state.time:d.circle?Number(d.circle)===state.level:d.focus!=null?d.focus===state.focus:state.group;
-      b.setAttribute("aria-pressed",active);
+    for(const button of host.querySelectorAll(".slc-facet")){
+      const {facet,value,label}=button.dataset;
+      const status=state.facets.get(facet)?.get(value) ?? "neutral";
+      button.dataset.state=status;
+      button.setAttribute("aria-checked",{neutral:"false",include:"true",exclude:"mixed"}[status]);
+      button.setAttribute("aria-label",status==="exclude"?label+" · исключено":label);
+      button.title=facetStatus[status]+" · "+label;
     }
-    for(const el of host.querySelectorAll("select")){
-      const key=el.dataset.filter;
-      el.value=key==="time" && timeOptions[state.time]?"":state[key]??"";
+    for(const group of host.querySelectorAll("[data-options]")){
+      const active=Array.from(state.facets.get(group.dataset.options) ?? [])
+        .filter(([value])=>group.dataset.options!=="time" || !Object.hasOwn(timeOptions,value))
+        .map(([,status])=>status);
+      const included=active.filter(status=>status==="include").length;
+      const excluded=active.length-included;
+      group.querySelector("summary span").textContent=[included&&"✓ "+included,excluded&&"− "+excluded].filter(Boolean).join("  ");
     }
-    $('[data-do=mean]').textContent=state.order==="low"?"Ср. ↑":state.order==="high"?"Ср. ↓":"Ср.";
+    for(const b of host.querySelectorAll("button[data-mode]"))b.setAttribute("aria-pressed",b.dataset.mode===mode);
+    $('[data-do=group]').setAttribute("aria-pressed",state.group);
+    $('[data-filter=order]').value=state.order;
+    $('[data-roll-label]').textContent=ranges?"Диапазон и тип":"Кубы и тип";
+    const metric=state.order.startsWith("max-")?"Макс.":"Ср.";
+    const suffix=state.order==="name"?"":state.order.endsWith("high")?" ↓":" ↑";
+    $('[data-do=score]').textContent=metric+suffix;
     host.dataset.mode=mode;
   }
   function draw(){
@@ -97,11 +131,12 @@ export function mountLibrary(host,api,back){
     page=Math.max(0,Math.min(page,pages-1));
     count.textContent=`${visible.length} из ${rows.length}`;
     const offset=page*pageSize;
+    const metric=state.order.startsWith("max-")?"max":"mean";
     let last;
     items.innerHTML=visible.slice(offset,offset+pageSize).map((s,i)=>{
       const label=state.group&&s.level!==last?`<div class="slc-group">${s.level?s.level+" круг":"Заговоры"}</div>`:"";
       last=s.level;
-      return label+spellRow(s,i+offset);
+      return label+spellRow(s,i+offset,{ranges,metric});
     }).join("")||`<div class="sl-none">${rows.length?"Нет совпадений. Попробуйте снять часть фильтров.":"Нет доступных заклинаний. Проверьте права на компендиумы."}</div>`;
     $(".slc-scroll").scrollTop=0;
     $('[data-do=prev]').disabled=!page;
@@ -140,7 +175,17 @@ export function mountLibrary(host,api,back){
     if(!signal.aborted){loading=false;apply();}
   }
   search.oninput=()=>{clearTimeout(timer);timer=setTimeout(apply,70);};
-  host.onchange=e=>{if(e.target.dataset.filter){state[e.target.dataset.filter]=e.target.value;apply();}};
+  host.onchange=e=>{
+    if(e.target.dataset.display==="ranges"){
+      ranges=e.target.checked;
+      const scroll=$(".slc-scroll").scrollTop;
+      draw();
+      $(".slc-scroll").scrollTop=scroll;
+    }else if(e.target.dataset.filter==="order"){
+      state.order=e.target.value;
+      apply();
+    }
+  };
   host.onkeydown=e=>{
     if(e.key!=="Escape")return;
     e.preventDefault();e.stopPropagation();
@@ -154,15 +199,16 @@ export function mountLibrary(host,api,back){
       return;
     }
     if(d.mode){mode=d.mode;draw();return;}
-    if(d.circle)state.level=state.level===Number(d.circle)?null:Number(d.circle);
-    if(d.time)state.time=state.time===d.time?"":d.time;
-    if(d.focus!=null)state.focus=d.focus;
+    if(d.facet)cycleFacet(d.facet,d.value);
     switch(d.do){
       case "back":back();return;
       case "reset":state=startState();search.value="";break;
       case "reload":load();return;
       case "group":state.group=!state.group;break;
-      case "mean":state.order=state.order==="high"?"low":"high";break;
+      case "score":
+        if(state.order.startsWith("max-"))state.order=state.order==="max-high"?"max-low":"max-high";
+        else state.order=state.order==="high"?"low":"high";
+        break;
       case "prev":page--;draw();return;
       case "next":page++;draw();return;
     }

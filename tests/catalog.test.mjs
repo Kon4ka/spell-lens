@@ -47,3 +47,34 @@ test("Индекс берёт видимые пакеты, различает UU
   assert.deepEqual(rows.map(s=>s.uuid),["Item.a","Compendium.a.b.Item.a"]);
   assert.deepEqual(rows[1].classes,["Маг"]);
 });
+
+test("Фильтры разрешают несколько значений в группе и исключают совпадения",()=>{
+  const target=read();
+  const pure=read({level:2,activities:{cast:{damage:{parts:[part(3,6,"fire")]}}}},"Item.b");
+  const other=read({level:1,activation:{type:"action"}},"Item.c");
+  const rows=[target,pure,other];
+  const facets=new Map([
+    ["level",new Map([["2","include"],["3","include"]])],
+    ["element",new Map([["fire","include"],["cold","exclude"]])]
+  ]);
+  assert.deepEqual(findCatalog(rows,{facets}),[pure]);
+  facets.get("level").clear();
+  facets.set("focus",new Map([["yes","exclude"]]));
+  assert.deepEqual(findCatalog(rows,{facets}),[]);
+  const withoutFocus={...pure,conc:false};
+  assert.deepEqual(findCatalog([...rows,withoutFocus],{facets}),[withoutFocus]);
+});
+
+test("Максимум и средний урон дают разный порядок, формулы без диапазона остаются в конце",()=>{
+  const biggerMax=read({activities:{cast:{damage:{parts:[part(1,12,"fire")]}}}},"Item.max");
+  const biggerMean=read({activities:{cast:{damage:{parts:[part(2,4,"fire",2)]}}}},"Item.mean");
+  const unknown=read({activities:{cast:{damage:{parts:[part(1,6,"fire","@mod")]}}}},"Item.unknown");
+  const rows=[unknown,biggerMax,biggerMean];
+  assert.equal(biggerMax.parts[0].range,"1–12");
+  assert.equal(biggerMax.max,12);
+  assert.equal(biggerMean.max,10);
+  assert.equal(unknown.max,null);
+  assert.deepEqual(findCatalog(rows,{order:"max-high"}),[biggerMax,biggerMean,unknown]);
+  assert.deepEqual(findCatalog(rows,{order:"max-low"}),[biggerMean,biggerMax,unknown]);
+  assert.deepEqual(findCatalog(rows,{order:"high"}),[biggerMean,biggerMax,unknown]);
+});
