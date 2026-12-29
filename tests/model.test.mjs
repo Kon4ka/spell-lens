@@ -1,4 +1,4 @@
-import {spellAccent,spellTitle} from "../view.mjs";
+import {spellAccent,spellTitle} from "../visual.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {bounds,dice,filterSpells,readSpell,upcastSlots} from "../model.mjs";

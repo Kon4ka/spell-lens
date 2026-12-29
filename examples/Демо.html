@@ -87,6 +87,7 @@
 .sl-stat+.sl-stat,.sl-roll+.sl-roll {margin-top:3px}
 .sl-roll {display:grid;align-items:center;grid-template-columns:var(--roll);color:#cecac8}
 .sl-roll strong {font-weight:600;color:var(--ink);padding-right:4px}
+.sl-mini-time {display:none}
 .sl-time,.sl-muted {font-size:13px;color:var(--dim);overflow-wrap:anywhere}
 .sl-check {color:#c8d3df;font-size:13px;padding-right:4px}
 .sl-element {font-size:13px;color:color-mix(in srgb,var(--tint) 75%,white);padding-right:4px}
@@ -123,6 +124,7 @@
   .sl-tablehead,.sl-panel .sl-pick {grid-template-columns:36px minmax(110px,1fr) 0 78px 64px 65px 83px}
   .sl-tablehead span:nth-child(3),.sl-time,.sl-name img,.sl-name>svg {visibility:hidden;width:0;overflow:hidden}
   .sl-name img,.sl-name>svg {display:none}
+  .sl-mini-time {display:inline;color:var(--dim);font-size:12px;font-weight:400}
   .sl-list .sl-stat {grid-template-columns:78px minmax(0,1fr)}
   .sl-list .sl-roll {grid-template-columns:64px 65px minmax(0,1fr)}
   .sl-preview {flex-basis:275px}
@@ -146,6 +148,105 @@
   .sl-tablehead,.sl-list {min-width:440px}
   .sl-active,.sl-count {display:none}
 }
+.sl-panel .sl-library-open{color:#f3d9ae;background:#40352d}
+.sl-panel .sl-glyph{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;line-height:1}
+.sl-panel .sl-glyph svg{width:16px;height:16px;filter:drop-shadow(0 1px 1px #0006)}
+.sl-name .sl-glyph{margin-left:4px}
+.sl-panel.sl-browsing>:not(.sl-catalog){display:none}
+.sl-catalog{
+  --cols-lib:minmax(190px,1fr) 40px 72px minmax(175px,.86fr) 54px minmax(85px,.45fr);
+  display:flex;flex-direction:column;flex:1;min-height:0;
+  background:linear-gradient(125deg,#222025,transparent 58%),#18181d;
+}
+.sl-catalog button,.sl-catalog select{font-size:13px;border-radius:4px;background:#303036}
+.sl-catalog button:hover:enabled,.sl-catalog select:hover{background:#403c3d}
+.sl-catalog button[aria-pressed=true],.sl-catalog select:not([data-filter=order]):has(option:checked:not([value=""])){background:#314644;color:#a6e3d8}
+.sl-catalog .slc-top,.slc-tools,.slc-footer,.slc-caption,.slc-label,.slc-focus{display:flex;align-items:center;gap:7px}
+.sl-catalog .slc-top{padding:10px 12px;gap:10px;background:#222127;border-bottom:1px solid var(--edge)}
+.slc-top strong{font:normal 19px/1.1 Georgia,serif;color:#f6e5c7;margin:0 10px 0 2px}
+.slc-top [data-do=back] svg{transform:rotate(180deg)}
+.sl-catalog .slc-top [data-do=back],.sl-catalog .slc-top [data-do=reload]{background:none;color:var(--gold);padding:0 4px}
+.sl-catalog .slc-top [data-do]:hover{color:white}
+.slc-top .sl-search input{font-size:13px}
+.slc-main{min-height:0;display:flex;flex:1}
+.slc-filters,.slc-scroll{overflow:auto;scrollbar-color:#746967 transparent;scrollbar-width:thin;overscroll-behavior:contain}
+.slc-filters{flex:0 0 220px;padding:12px;background:#201f24;border-right:1px solid var(--edge)}
+.slc-caption{justify-content:space-between;margin-bottom:12px}
+.slc-caption strong{font-weight:600;letter-spacing:.3px}
+.sl-catalog .slc-caption button{background:none;color:var(--gold);font-size:12px;padding:0;height:22px}
+.slc-label{margin:12px 0 5px;color:#c7c1bc;font-size:12px;gap:4px}
+.slc-levels,.slc-times,.slc-selects{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.sl-catalog .slc-filters button:not([data-do]),.sl-catalog .slc-filters select{padding:0 5px;height:28px}
+.sl-catalog .slc-levels button{font-weight:600;font-size:14px}
+.sl-catalog .slc-levels button[aria-pressed=true]{color:#ffe8b1;background:#5d4834}
+.slc-times{grid-template-columns:1fr 1fr;margin-bottom:4px}
+.sl-catalog .slc-times button{justify-content:flex-start;font-size:12px;gap:4px}
+.sl-catalog .slc-filters select{width:100%;font-size:12.5px}
+.slc-focus{gap:4px}
+.slc-focus button{flex:1}
+.slc-selects{grid-template-columns:minmax(0,1fr);gap:5px;margin-top:14px;padding-top:12px;border-top:1px solid var(--edge)}
+.slc-selects select:disabled{opacity:.55}
+.slc-results{flex:1;min-width:0;display:flex;flex-direction:column}
+.slc-tools,.slc-footer{padding:7px 12px;color:var(--dim);font-size:12px}
+.slc-tools b{font-size:13px;color:var(--ink);font-weight:500}
+.slc-spacer{flex:1}
+.slc-tools button,.slc-tools select{height:27px}
+.slc-notice{padding:4px 12px;color:#fcc18d;font-size:12px}
+.slc-scroll{flex:1;min-height:0;scrollbar-gutter:stable}
+.slc-head,.sl-catalog .slc-row{
+  width:100%;padding:0 12px;display:grid;grid-template-columns:var(--cols-lib);
+  gap:7px;align-items:center;text-align:left;
+}
+.slc-head{position:sticky;top:0;z-index:1;min-height:29px;background:#2c2a30;color:#c5bec1;font-size:12px}
+.slc-head>:is(:nth-child(2),:nth-child(3)){text-align:center}
+.sl-catalog .slc-head button{font-size:12px;height:26px;padding:0;background:none;color:var(--gold)}
+.slc-group{display:flex;gap:10px;align-items:center;padding:8px 12px 4px;font-size:12px;font-weight:600;letter-spacing:.4px;color:var(--gold)}
+.slc-group::after{content:"";height:1px;flex:1;background:linear-gradient(to right,#c9a47750,transparent)}
+.sl-catalog .slc-row{min-height:46px;height:auto;color:var(--ink);background:transparent;border-radius:0;border-bottom:1px solid #ffffff0d;cursor:grab;padding-block:5px;line-height:1.26;overflow-wrap:anywhere}
+.sl-catalog .slc-row:hover:enabled,.sl-catalog .slc-row:focus-visible{background:#343339;color:#fff4df}
+.sl-catalog .slc-row:active{cursor:grabbing}
+.slc-identity,.slc-marks,.slc-roll span{display:flex;gap:6px;align-items:center}
+.slc-identity{font-size:14px;font-weight:600;gap:9px}
+.slc-identity small{display:block;color:var(--dim);font-size:12px;font-weight:400;margin-top:2px}
+.slc-art{display:grid;place-items:center;flex:none;width:31px;height:31px;border-radius:4px;background:#35333a;color:var(--gold)}
+.slc-art img{width:100%;height:100%;object-fit:cover;border:0;border-radius:inherit}
+.slc-level,.slc-mean,.slc-marks{text-align:center}
+.slc-level{color:var(--gold)}
+.slc-marks{flex-wrap:wrap;justify-content:center;gap:3px}
+.slc-rolls,.slc-source{color:var(--dim);font-size:12px}
+.slc-roll{display:grid;grid-template-columns:minmax(50px,.85fr) minmax(70px,1.3fr);gap:4px;color:color-mix(in srgb,var(--tint) 75%,white);font-size:13px}
+.slc-roll+.slc-roll{margin-top:3px}
+.slc-roll span{gap:3px}
+.slc-roll span svg{width:14px;height:14px}
+.slc-footer{border-top:1px solid var(--edge);min-height:42px}
+.sl-catalog .slc-footer button{font-size:19px;height:26px;width:28px}
+.slc-page{min-width:44px;text-align:center}
+.sl-catalog[data-mode=list] .slc-head,.sl-catalog[data-mode=list] .slc-mean{display:none}
+.sl-catalog[data-mode=list] .slc-row{grid-template-columns:minmax(140px,1fr) 30px 70px minmax(140px,.55fr);grid-template-areas:"name level time rolls" "name level time source";gap:2px 6px;padding-block:8px}
+.sl-catalog[data-mode=list] .slc-identity{grid-area:name}
+.sl-catalog[data-mode=list] .slc-art{width:38px;height:38px}
+.sl-catalog[data-mode=list] .slc-level{grid-area:level}
+.sl-catalog[data-mode=list] .slc-marks{grid-area:time}
+.sl-catalog[data-mode=list] .slc-rolls{grid-area:rolls;text-align:right}
+.sl-catalog[data-mode=list] .slc-roll{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:7px}
+.sl-catalog[data-mode=list] .slc-source{grid-area:source;text-align:right}
+@container(max-width:930px){
+ .sl-catalog{--cols-lib:minmax(138px,1fr) 30px 53px minmax(126px,.8fr) 37px minmax(65px,.42fr)}
+ .slc-filters{flex-basis:190px;padding:8px}
+ .sl-catalog .slc-times button{font-size:11px;gap:1px}
+ .slc-top strong{font-size:14px;margin:0}
+ .slc-head,.sl-catalog .slc-row{padding-inline:7px;gap:4px}
+ .slc-roll{font-size:12px}
+ .slc-identity{font-size:13px}
+ .slc-art{width:24px;height:24px}
+ .slc-top .sl-switch button{font-size:0;gap:0}
+}
+@container(max-width:760px){
+ .sl-panel .sl-bar{flex-wrap:wrap}
+ .slc-top strong{display:none}
+ .slc-filters{flex-basis:176px}
+ .slc-head,.slc-items{min-width:490px}
+}
 
 body{margin:0;min-height:100vh;background:#101015;color:#ddd;display:grid;place-items:center;font:14px "Segoe UI",sans-serif}main{width:min(1120px,100vw);height:min(740px,100vh);display:flex;flex-direction:column;border:1px solid #45434a;border-radius:10px;overflow:hidden;box-sizing:border-box}
 header{display:flex;align-items:center;gap:14px;padding:12px 16px;background:#212127;border-bottom:1px solid #45434a}
@@ -156,7 +257,7 @@ const abilities = {str:"Сил", dex:"Лов", con:"Тел", int:"Инт", wis:"
 const types = {acid:"Кислота", bludgeoning:"Дробящий", cold:"Холод", fire:"Огонь", force:"Силовое поле",
   lightning:"Электричество", necrotic:"Некротический", piercing:"Колющий", poison:"Яд",
   psychic:"Психический", radiant:"Излучение", slashing:"Рубящий", thunder:"Звук", healing:"Лечение", temphp:"Врем. хиты"};
-const actions = {action:"Действие", bonus:"Бонусное", reaction:"Реакция", minute:"Минуты", hour:"Часы"};
+const actions = {action:"Действие", bonus:"Бонусное", reaction:"Реакция", minute:"Минуты", hour:"Часы",day:"Дни",free:"Свободное действие"};
 const list = x => !x ? [] : typeof x === "string" ? [x] : Array.from(x.values?.() ?? Object.values(x));
 const norm = s => String(s ?? "").toLowerCase().replaceAll("ё","е").trim();
 const dice = s => String(s ?? "").replace(/(?<![\w@.])(\d*)d(?=\d)/gi, "$1к").replace(/\s*([+-])\s*/g," $1 ").trim();
@@ -178,6 +279,10 @@ function bounds(formula) {
 }
 
 const manualOrder = (a,b) => (a.sort ?? 0)-(b.sort ?? 0);
+
+function normalizeTime(time) {
+  return ["","none","free","freeaction"].includes(time) ? "free" : time ?? "";
+}
 
 function activationLabel(label,time) {
   const match = String(label ?? "").trim().match(/^(?:1\s+)?(action|bonus action|reaction)$/i);
@@ -230,7 +335,7 @@ function readSpell(item) {
   const prepared = isPrepared(item);
   const acts = list(s.activities).filter(a=>!a.isRider && a.canUse!==false).map(a=>readActivity(a,item));
   const damage = acts.flatMap(a=>a.damage);
-  const time = s.activation?.type ?? "";
+  const time = normalizeTime(s.activation?.type);
   const tags = [time, conc ? "conc" : "free", ritual && "ritual", damage.some(d=>!d.heal) && "damage",
     damage.some(d=>d.heal) && "heal", acts.some(a=>a.hit) && "attack", acts.some(a=>a.ability) && "save",
     s.target?.template?.type && "area"].filter(Boolean);
@@ -256,12 +361,10 @@ function filterSpells(spells, state) {
   return spells.filter(s => (!state.ready || s.prepared) && (!state.star || state.favorites.has(s.id))
     && (!state.origin || state.origin==="r:"+s.rules || state.origin==="b:"+s.book)
     && (state.level == null || state.level === s.level) && (!state.time || state.time === s.time)
-    && (!state.kind || s.tags.includes(state.kind)) && (!state.focus || s.tags.includes(state.focus))
+    && (!state.kind || s.tags.includes(state.kind)) && (!state.focus || s.conc===(state.focus==="conc"))
     && words.every(w=>s.search.includes(w)))
     .sort((a,b)=>state.alpha ? a.name.localeCompare(b.name,"ru") : a.level-b.level || manualOrder(a,b));
 }
-
-
 
 const esc = v => String(v ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#39;");
 const paths = {
@@ -273,14 +376,20 @@ const paths = {
   fire:"M11 22C1 19 5 10 8 8c0 3 2 4 2 4 3-5 0-10 0-10 11 6 13 17 4 20 2-4-1-6-1-6-2 1-3 4-2 6Z",
   ice:"M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3M3 10l4-1-1-4M18 19l-1-4 4-1",
   bolt:"M14 2 4 14h7l-1 8 10-12h-7Z", heart:"M12 21 3 12C-2 4 8 1 12 7c4-6 14-3 9 5Z",
+  sound:"M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14",
+  force:"M12 2 3 6v6q0 6 9 10 9-4 9-10V6Z M12 6v11M7 11h10",
+  sun:"M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2",
+  mind:"M1 12Q12 -3 23 12 12 27 1 12ZM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0",
+  skull:"M7 17a8 8 0 1 1 10 0v4H7ZM7 11l2 1m6 0 2-1M10 19v2m4-2v2",
+  vial:"M8 3h8m-6 0v6L3 20h18L14 9V3M7 14h10",
+  drop:"M12 2Q5 11 5 15a7 7 0 1 0 14 0Q19 11 12 2ZM9 15l2 3",
+  pierce:"M3 21 21 3m-9 2 9-2-2 9",
+  slash:"M4 17 18 3m-7 18L21 11M3 10l7-7",
+  hammer:"M3 8l5-5 10 10-5 5zM10 15l-6 6-2-2 6-6",
   clear:"M6 6l12 12M6 18 18 6", arrow:"M4 12h16M14 6l6 6-6 6", reset:"M4 10a8 8 0 1 1 1 7M4 4v6h6"
 };
 const icon = (k,on=false) => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="${on?"currentColor":"none"}" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg>`;
-const kindIcons = {fire:"fire",cold:"ice",lightning:"bolt",healing:"heart",temphp:"heart"};
-const btn = (key,body,label,pressed,cls="") => `<button type="button" class="${cls}" data-cmd="${key}" title="${esc(label)}" aria-label="${esc(label)}" ${pressed == null?"":`aria-pressed="${pressed}"`}>${body}</button>`;
-const select = (field,name,options) => `<select data-field="${field}" aria-label="${name}"><option value="">${name}</option>${Object.entries(options).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select>`;
-const badge = (text,title) => `<span class="sl-mark" title="${title}">${text}</span>`;
-const levelName = n => n ? `${n} круг` : "Заговор";
+const kindIcons = {fire:"fire",cold:"ice",lightning:"bolt",healing:"heart",temphp:"heart",radiant:"sun",necrotic:"skull",acid:"vial",poison:"drop",psychic:"mind",thunder:"sound",force:"force",slashing:"slash",piercing:"pierce",bludgeoning:"hammer"};
 const colors={
   force:"#d54a4d",fire:"#cc8835",radiant:"#eec84b",acid:"#cfcb43",poison:"#a6c307",
   necrotic:"#73d59a",healing:"#64e8dd",temphp:"#64e8dd",cold:"#41c5eb",
@@ -304,6 +413,372 @@ function spellAccent(s) {
   };
 }
 
+
+const castingSymbols={
+  action:["Действие","#58d588","M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0"],
+  bonus:["Бонусное действие","#ffa14a","M12 3 22 20H2Z"],
+  free:["Свободное действие","#53baff","M12 2C10 6 5 10 5 15a7 7 0 1 0 14 0c0-5-5-9-7-13Z"],
+  reaction:["Реакция","#45e1cf","M4 5v7h7M4 12a8 8 0 1 1 2 6"],
+  conc:["Концентрация","#eb65d5","M12 2v5M12 17v5M4 18l4-4M20 18l-4-4M12 5a7 7 0 1 1 0 14 7 7 0 1 1 0-14"]
+};
+function castingIcon(key,label=""){
+  const entry=castingSymbols[key];
+  if(!Array.isArray(entry))return esc(label||key||"—");
+  const [name,color,path]=entry;
+  const title=esc(label||name);
+  return `<span class="sl-glyph" role="img" aria-label="${title}" title="${title}" style="color:${color}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="${["action","bonus","free"].includes(key)?"currentColor":"none"}" stroke="currentColor" stroke-width="${key==="reaction"||key==="conc"?2.7:1}" stroke-linejoin="round" stroke-linecap="round"><path d="${path}"/>${key==="free"?'<path d="M9 14q0 3 3 4" stroke="#1b5494" stroke-width="2" fill="none"/>':""}</svg></span>`;
+}
+
+
+
+// Index data is raw. Never instantiate every compendium Item or evaluate its rolls.
+const fields=["system.level","system.school","system.identifier","system.properties","system.duration",
+  "system.activation","system.source","system.activities","system.range","system.damage","system.actionType","system.ritual"];
+const valuesOf=x=>!x?[]:typeof x==="string"?[x]:Array.from(x.values?.() ?? Object.values(x));
+const timeNames={action:"Действие",bonus:"Бонусное действие",free:"Свободное действие",reaction:"Реакция",special:"Особое"};
+function timeText(key,n) {
+  const units={minute:"мин",hour:"ч",day:"дн",round:"рд"};
+  if(Object.hasOwn(units,key))return `${n||1} ${units[key]}`;
+  return timeNames[key] || globalThis.CONFIG?.DND5E?.activityActivationTypes?.[key]?.label || key || "—";
+}
+
+function catalogPart(part,healing=false){
+  const keys=valuesOf(part.damageType || part.types);
+  if(!keys.length && healing)keys.push("healing");
+  const base=part.denomination?`${part.number ?? 1}d${part.denomination}`:"";
+  let raw=part.custom?.enabled?part.custom.formula:part.formula ||
+    [base,part.bonus].filter(v=>v!=null && v!=="").join(" + ").replace(/\+\s*-/g,"-");
+  raw=String(raw ?? "").replaceAll("к","d").replaceAll("К","D");
+  const range=bounds(raw), limits=range?.split("–").map(Number);
+  const mean=limits?(limits[0]+limits.at(-1))/2:null;
+  const type=keys.map(k=>types[k] ?? globalThis.CONFIG?.DND5E?.damageTypes?.[k]?.label ?? k).join(" / ");
+  return {keys,type:type||"Без типа",formula:dice(raw)||"—",range,mean,heal:healing||keys.some(k=>k==="healing"||k==="temphp")};
+}
+
+function catalogSpell(item,{uuid,pack,classes=[]}){
+  const sys=item.system ?? {}, src=sys.source ?? {};
+  const activities=valuesOf(sys.activities).filter(a=>!a.isRider);
+  const props=new Set(valuesOf(sys.properties));
+  const conc=props.has("concentration") || !!sys.duration?.concentration;
+  const ritual=props.has("ritual") || !!sys.ritual;
+  const activation=sys.activation ?? activities[0]?.activation ?? {};
+  const time=normalizeTime(activation.type), activationText=timeText(time,activation.value ?? activation.cost);
+  const school=globalThis.CONFIG?.DND5E?.spellSchools?.[sys.school]?.label || item.labels?.school || sys.school || "";
+  const book=String(src.custom || src.book || src.value || (typeof src==="string"?src:""));
+  const rules=String(src.rules || "");
+  const source=[book||pack,rules&&!String(book||pack).includes(rules)&&rules].filter(Boolean).join(" · ");
+  const parts=[],averages=[];
+  function append(group){
+    parts.push(...group);
+    const damage=group.filter(d=>!d.heal);
+    if(damage.length && damage.every(d=>d.mean!=null))averages.push(damage.reduce((total,d)=>total+d.mean,0));
+  }
+  for(const a of activities){
+    const heal=a.type==="heal";
+    const raw=heal&&a.healing?[a.healing]:valuesOf(a.damage?.parts);
+    append((raw.length?raw:valuesOf(a.labels?.damage)).map(p=>catalogPart(p,heal)));
+  }
+  if(!parts.length && Array.isArray(sys.damage?.parts)){
+    append(sys.damage.parts.map(p=>catalogPart(Array.isArray(p)?{formula:p[0],damageType:p[1]}:p,sys.actionType==="heal")));
+  }
+  const mean=averages.length?Math.max(...averages):null;
+  const tags=[ritual&&"ritual",parts.some(d=>d.heal)&&"heal",parts.some(d=>!d.heal)&&"damage",
+    activities.some(a=>a.save||a.type==="save")&&"save",activities.some(a=>a.type==="attack")&&"attack"].filter(Boolean);
+  const range=sys.range ?? {};
+  const distance=({self:"На себя",touch:"Касание",spec:"Особая",any:"Любая"})[range.units] ||
+    (range.value?`${range.value} ${({ft:"фт",mi:"миль",m:"м",km:"км"})[range.units]??range.units??""}`:item.labels?.range||"");
+  const name=String(item.name||"Без названия"),level=Number(sys.level||0);
+  const search=norm([name,school,source,pack,...classes,activationText,ritual&&"ритуал",...parts.flatMap(d=>[d.formula,d.type,...d.keys])].filter(Boolean).join(" "));
+  return {uuid,name,img:item.img,level,time,activation:activationText,conc,ritual,school,source,book,rules,pack,classes,parts,mean,tags,search,distance};
+}
+
+// The system browser matches list identifiers as well as direct spell UUIDs.
+function classLookup(){
+  const registry=(globalThis.dnd5e ?? game.dnd5e)?.registry?.spellLists;
+  const byId=new Map();
+  for(const entry of registry?.options ?? []){
+    if(!entry.value.startsWith("class:"))continue;
+    for(const id of registry.forType(entry.value)?.identifiers ?? []){
+      if(!byId.has(id))byId.set(id,new Set());
+      byId.get(id).add(entry.label);
+    }
+  }
+  return (item,uuid)=>{
+    const names=new Set(byId.get(item.system?.identifier));
+    for(const list of registry?.forSpell?.(uuid) ?? [])if(list.metadata?.type==="class")names.add(list.name);
+    return [...names].sort();
+  };
+}
+
+async function collectCatalog({signal,progress}){
+  const classesFor=classLookup(), rows=[], failures=[];
+  const packs=game.packs.filter(p=>p.visible && (p.documentName ?? p.metadata.type)==="Item" &&
+    (!p.index?.size || Array.from(p.index.values()).some(entry=>entry.type==="spell" || !entry.type)));
+  function add(item,uuid,pack){
+    if(item.type!=="spell" || !uuid)return;
+    try{rows.push(catalogSpell(item,{uuid,pack,classes:classesFor(item,uuid)}));}
+    catch(error){failures.push(item.name);console.warn("Spell Lens |",uuid,error);}
+  }
+  for(const item of game.items ?? [])if(item.type==="spell" && item.testUserPermission(game.user,"OBSERVER"))add(item._source ?? item,item.uuid,"Предметы мира");
+  let next=0,done=0;
+  async function worker(){
+    while(!signal.aborted && next<packs.length){
+      const p=packs[next++], label=p.metadata.label || p.collection;
+      try{
+        const index=await p.getIndex({fields:[...fields]});
+        if(signal.aborted)return;
+        if(!p.visible)continue;
+        let n=0;
+        for(const entry of index.values()){
+          if(entry.type==="spell")add(entry,entry.uuid||p.getUuid(entry._id),label);
+          if(++n%300===0){
+            await new Promise(resolve=>setTimeout(resolve,0));
+            if(signal.aborted)return;
+          }
+        }
+      }catch(error){failures.push(label);console.warn("Spell Lens |",p.collection,error);}
+      if(!signal.aborted)progress(++done,packs.length,rows.length);
+    }
+  }
+  await Promise.all(Array.from({length:3},worker));
+  return {rows,failures};
+}
+
+const collate=new Intl.Collator("ru",{numeric:true,sensitivity:"base"});
+function queryTest(query){
+  const checks=[];
+  const ordinals=["нулевого","первого","второго","третьего","четвертого","пятого","шестого","седьмого","восьмого","девятого"];
+  const text=norm(query).replace(/[?,!]/g," ")
+    .replace(/(бонусное действие|бонусным действием|бд|свободное действие|реакция|действие)(?=\s|$)/gu,word=>{
+      const time=word.startsWith("б")?"bonus":word.startsWith("с")?"free":word==="реакция"?"reaction":"action";
+      checks.push(s=>s.time===time);return " ";
+    }).replace(/(без концентрации|с концентрацией|концентрация)/g,m=>{
+      checks.push(s=>s.conc===!m.startsWith("без"));return " ";
+    }).replace(/([а-я]+|\d)(?:-?го)?\s+круга|круг\s*(\d)/g,(m,word,digit)=>{
+      const level=Number(digit??word);
+      const n=Number.isNaN(level)?ordinals.indexOf(word):level;
+      if(n<0)return m;
+      checks.push(s=>s.level===n);return " ";
+    }).replace(/(?:дающее\s+)?урон(?:а)?(?=\s|$)/g,()=>{checks.push(s=>s.tags.includes("damage"));return " ";})
+    .replace(/огнем(?=\s|$)/g,()=>{checks.push(s=>s.parts.some(d=>d.keys.includes("fire")));return " ";});
+  const words=text.split(/\s+/).filter(Boolean);
+  return s=>checks.every(test=>test(s))&&words.every(w=>s.search.includes(w));
+}
+function findCatalog(rows,state){
+  const match=queryTest(state.query), byDamage=state.order==="high"||state.order==="low";
+  return rows.filter(s=>(state.level==null||s.level===state.level) &&
+    (!state.focus||s.conc===(state.focus==="yes")) &&
+    (!state.time||s.time===state.time) && (!state.school||s.school===state.school) &&
+    (!state.element||s.parts.some(d=>d.keys.includes(state.element))) &&
+    (!state.kind||s.tags.includes(state.kind)) && (!state.cls||s.classes.includes(state.cls)) &&
+    (!state.rules||s.rules===state.rules) && (!state.book||s.book===state.book) &&
+    (!state.pack||s.pack===state.pack) && match(s))
+    .sort((a,b)=>{
+      if(state.group && a.level!==b.level)return a.level-b.level;
+      if(byDamage && a.mean!==b.mean){
+        if(a.mean===null)return 1;
+        if(b.mean===null)return -1;
+        return (a.mean-b.mean)*(state.order==="high"?-1:1);
+      }
+      return collate.compare(a.name,b.name)||collate.compare(a.source,b.source)||collate.compare(a.uuid,b.uuid);
+    });
+}
+
+
+
+
+
+const pageSize=80;
+const startState=()=>({query:"",level:null,time:"",focus:"",order:"name",group:true});
+const timeOptions={action:"Действие",bonus:"Бонусное",free:"Свободное",reaction:"Реакция"};
+const timeUnits={minute:"Минуты",hour:"Часы",day:"Дни",special:"Особое"};
+const meanHelp="Средний урон за один бросок без усиления. Для разных действий берётся наибольшее значение. Лечение не учитывается.";
+const option=(key,name)=>`<option value="${esc(key)}">${esc(name)}</option>`;
+const listOptions=(all,obj)=>option("",all)+Object.entries(obj).map(([k,v])=>option(k,v)).join("");
+const modeIcon=table=>`<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="${table?"M2 3h16v14H2zM2 8h16M2 12h16M8 3v14":"M2 4h2m2 0h12M2 10h2m2 0h12M2 16h2m2 0h12"}"/></svg>`;
+function spellRow(s,index){
+  const marks=castingIcon(s.time,s.activation)+(s.conc?castingIcon("conc"):"")+(s.ritual?'<span class="sl-mark" title="Ритуал">Р</span>':"");
+  const info=[s.school,s.distance,s.classes.join(", ")].filter(Boolean).join(" · ");
+  const rolls=s.parts.map(d=>{
+    const symbol=Object.hasOwn(kindIcons,d.keys[0])?icon(kindIcons[d.keys[0]]):"";
+    return `<span class="slc-roll" style="--tint:${hue(d)}"><b>${esc(d.formula)}</b><span>${symbol}${esc(d.type)}</span></span>`;
+  }).join("");
+  return `<button type="button" class="slc-row" draggable="true" data-entry="${index}" title="${esc([s.name,info,s.pack].filter(Boolean).join("\n"))}">
+    <span class="slc-identity"><span class="slc-art">${s.img?`<img draggable="false" loading="lazy" src="${esc(s.img)}" alt="">`:icon(kindIcons[s.parts[0]?.keys[0]]||"magic")}</span>
+    <span>${esc(s.name)}<small>${esc(info)}</small></span></span>
+    <span class="slc-level">${s.level}</span><span class="slc-marks">${marks}</span>
+    <span class="slc-rolls">${rolls||"—"}</span><span class="slc-mean">${s.mean==null?"—":String(s.mean).replace(".",",")}</span>
+    <span class="slc-source" title="${esc(s.pack)}">${esc(s.source)}</span></button>`;
+}
+
+function mountLibrary(host,api,back){
+  const $=selector=>host.querySelector(selector);
+  const filters={element:"Тип урона или лечение",kind:"Эффект",cls:"Класс",school:"Школа",rules:"Редакция",book:"Книга",pack:"Компендиум"};
+  let state=startState(),rows=[],visible=[],page=0,mode="table",loading=true,request,timer;
+  host.className="sl-catalog";
+  host.innerHTML=`<div class="slc-top">
+    <button type="button" data-do="back" title="Вернуться к персонажу">${icon("arrow")} К персонажу</button>
+    <strong>Общая библиотека</strong>
+    <label class="sl-search">${icon("lens")}<input type="search" aria-label="Искать во всей библиотеке" placeholder="Название, класс, огонь, бонусное действие…"></label>
+    <button type="button" data-do="reload" title="Перечитать библиотеки" aria-label="Обновить">${icon("reset")}</button>
+    <div class="sl-switch"><button type="button" data-mode="list">${modeIcon(false)}Список</button><button type="button" data-mode="table">${modeIcon(true)}Таблица</button></div></div>
+    <div class="slc-main">
+    <aside class="slc-filters">
+      <div class="slc-caption"><strong>Фильтры</strong><button type="button" data-do="reset">Сбросить</button></div>
+      <div class="slc-label">Круг</div>
+      <div class="slc-levels">${Array.from({length:10},(_,i)=>`<button type="button" data-circle="${i}" title="${i?i+" круг":"Заговоры"}">${i}</button>`).join("")}</div>
+      <div class="slc-label">Время накладывания</div>
+      <div class="slc-times">${Object.entries(timeOptions).map(([k,v])=>`<button type="button" data-time="${k}">${castingIcon(k)}${v}</button>`).join("")}</div>
+      <select data-filter="time" aria-label="Другое время"></select>
+      <div class="slc-label">${castingIcon("conc")} Концентрация</div>
+      <div class="slc-focus"><button type="button" data-focus="">Все</button><button type="button" data-focus="yes">Нужна</button><button type="button" data-focus="no">Без</button></div>
+      <div class="slc-selects">${Object.entries(filters).map(([k,v])=>`<select aria-label="${v}" data-filter="${k}">${option("",v)}</select>`).join("")}</div>
+    </aside>
+    <div class="slc-results">
+    <div class="slc-tools"><b aria-live="polite"></b><span class="slc-spacer"></span>
+      <button type="button" data-do="group">По кругам</button>
+      <select aria-label="Сортировка" data-filter="order" title="${meanHelp}">${option("name","Название А–Я")+option("high","Урон ↓")+option("low","Урон ↑")}</select>
+    </div>
+    <div class="slc-notice" hidden></div>
+    <div class="slc-scroll"><div class="slc-head"><span>Заклинание</span><span>Круг</span><span>Время</span><span>Кубы и тип</span><button type="button" title="${meanHelp}" data-do="mean">Ср. ↓</button><span>Источник</span></div>
+      <div class="slc-items"></div></div>
+    <div class="slc-footer"><span>${api.libraryDrop?"Демо · перетащите заклинание сюда":"Клик открывает заклинание · Перетащите строку на лист персонажа"}</span><span class="slc-spacer"></span>
+      <button type="button" data-do="prev" aria-label="Назад">‹</button><span class="slc-page"></span><button type="button" data-do="next" aria-label="Далее">›</button>
+    </div></div></div>`;
+  const search=$("input"), items=$(".slc-items"), count=$(".slc-tools b"), notice=$(".slc-notice");
+  function choices(){
+    const options={kind:{damage:"Урон",heal:"Лечение",attack:"Атака",save:"Спасбросок",ritual:"Ритуал"}};
+    const sorted=xs=>[...new Set(xs.filter(Boolean))].sort((a,b)=>a.localeCompare(b,"ru"));
+    const names=key=>Object.fromEntries(sorted(rows.flatMap(s=>s[key])).map(v=>[v,v]));
+    const keys=new Set(rows.flatMap(s=>s.parts.flatMap(d=>d.keys)));
+    options.element=Object.fromEntries([...keys].map(k=>[k,types[k]||globalThis.CONFIG?.DND5E?.damageTypes?.[k]?.label||k]).sort((a,b)=>a[1].localeCompare(b[1],"ru")));
+    options.cls=names("classes");
+    for(const k of Object.keys(filters)){
+      const el=$('[data-filter="'+k+'"]');
+      el.innerHTML=listOptions(filters[k],options[k]??names(k));
+      el.disabled=el.length===1;
+      if(state[k] && !Array.from(el.options).some(o=>o.value===state[k]))state[k]="";
+    }
+    const units={...timeUnits};
+    for(const row of rows)if(row.time && !timeOptions[row.time] && !units[row.time])units[row.time]=row.activation;
+    $('[data-filter=time]').innerHTML=listOptions("Другое время",units);
+  }
+  function controls(){
+    for(const b of host.querySelectorAll("button[data-circle],button[data-time],button[data-focus],button[data-mode],[data-do=group]")){
+      const d=b.dataset;
+      const active=d.mode?d.mode===mode:d.time?d.time===state.time:d.circle?Number(d.circle)===state.level:d.focus!=null?d.focus===state.focus:state.group;
+      b.setAttribute("aria-pressed",active);
+    }
+    for(const el of host.querySelectorAll("select")){
+      const key=el.dataset.filter;
+      el.value=key==="time" && timeOptions[state.time]?"":state[key]??"";
+    }
+    $('[data-do=mean]').textContent=state.order==="low"?"Ср. ↑":state.order==="high"?"Ср. ↓":"Ср.";
+    host.dataset.mode=mode;
+  }
+  function draw(){
+    controls();
+    if(loading)return;
+    const pages=Math.max(1,Math.ceil(visible.length/pageSize));
+    page=Math.max(0,Math.min(page,pages-1));
+    count.textContent=`${visible.length} из ${rows.length}`;
+    const offset=page*pageSize;
+    let last;
+    items.innerHTML=visible.slice(offset,offset+pageSize).map((s,i)=>{
+      const label=state.group&&s.level!==last?`<div class="slc-group">${s.level?s.level+" круг":"Заговоры"}</div>`:"";
+      last=s.level;
+      return label+spellRow(s,i+offset);
+    }).join("")||`<div class="sl-none">${rows.length?"Нет совпадений. Попробуйте снять часть фильтров.":"Нет доступных заклинаний. Проверьте права на компендиумы."}</div>`;
+    $(".slc-scroll").scrollTop=0;
+    $('[data-do=prev]').disabled=!page;
+    $('[data-do=next]').disabled=page===pages-1;
+    $(".slc-page").textContent=`${page+1} / ${pages}`;
+  }
+  function apply(){
+    clearTimeout(timer);
+    state.query=search.value;
+    page=0;
+    visible=findCatalog(rows,state);
+    draw();
+  }
+  async function load(){
+    request?.abort();
+    request=new AbortController();
+    const {signal}=request;
+    loading=true;rows=[];visible=[];notice.hidden=true;items.replaceChildren();
+    count.textContent="Загрузка…";
+    controls();
+    const progress=(n,total,size)=>{count.textContent=`${n} / ${total} · ${size} закл.`;};
+    try{
+      const data=await (api.catalog??collectCatalog)({signal,progress});
+      if(signal.aborted)return;
+      rows=data.rows;
+      if(data.failures.length){
+        notice.hidden=false;
+        notice.textContent=`Не загружено · ${data.failures.length}. ${data.failures.slice(0,3).join(", ")}`;
+      }
+      choices();
+    }catch(error){
+      if(signal.aborted)return;
+      notice.hidden=false;notice.textContent="Не удалось загрузить библиотеку. Нажмите «Обновить».";
+      api.error(error);
+    }
+    if(!signal.aborted){loading=false;apply();}
+  }
+  search.oninput=()=>{clearTimeout(timer);timer=setTimeout(apply,70);};
+  host.onchange=e=>{if(e.target.dataset.filter){state[e.target.dataset.filter]=e.target.value;apply();}};
+  host.onkeydown=e=>{
+    if(e.key!=="Escape")return;
+    e.preventDefault();e.stopPropagation();
+    if(search.value){search.value="";apply();}else back();
+  };
+  host.onclick=async e=>{
+    const b=e.target.closest("button");if(!b)return;
+    const d=b.dataset;
+    if(d.entry!=null){
+      try{await api.librarySheet(visible[d.entry].uuid);}catch(error){api.error(error);}
+      return;
+    }
+    if(d.mode){mode=d.mode;draw();return;}
+    if(d.circle)state.level=state.level===Number(d.circle)?null:Number(d.circle);
+    if(d.time)state.time=state.time===d.time?"":d.time;
+    if(d.focus!=null)state.focus=d.focus;
+    switch(d.do){
+      case "back":back();return;
+      case "reset":state=startState();search.value="";break;
+      case "reload":load();return;
+      case "group":state.group=!state.group;break;
+      case "mean":state.order=state.order==="high"?"low":"high";break;
+      case "prev":page--;draw();return;
+      case "next":page++;draw();return;
+    }
+    apply();
+  };
+  host.ondragstart=e=>{
+    const button=e.target.closest("[data-entry]");
+    if(!button || !e.dataTransfer)return;
+    const {uuid}=visible[button.dataset.entry];
+    e.dataTransfer.setData("text/plain",JSON.stringify({type:"Item",uuid}));
+    e.stopPropagation();
+  };
+  if(api.libraryDrop){
+    const footer=$(".slc-footer");
+    footer.ondragover=e=>e.preventDefault();
+    footer.ondrop=e=>{e.preventDefault();api.libraryDrop(e.dataTransfer.getData("text/plain"));};
+  }
+  load();search.focus();
+  return {focus:()=>search.focus(),destroy(){request.abort();clearTimeout(timer);host.remove();}};
+}
+
+
+
+
+
+
+const btn = (key,body,label,pressed,cls="") => `<button type="button" class="${cls}" data-cmd="${key}" title="${esc(label)}" aria-label="${esc(label)}" ${pressed == null?"":`aria-pressed="${pressed}"`}>${body}</button>`;
+const select = (field,name,options) => `<select data-field="${field}" aria-label="${name}"><option value="">${name}</option>${Object.entries(options).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select>`;
+const badge = (text,title) => `<span class="sl-mark" title="${title}">${text}</span>`;
+const levelName = n => n ? `${n} круг` : "Заговор";
 const groups = s => s.acts.filter(a=>a.damage.length || a.checks.length);
 function stats(s,detail=false) {
   return groups(s).map(a => {
@@ -326,15 +801,16 @@ function row(s,state) {
     <button type="button" data-cmd="pick" class="sl-pick" aria-label="${esc(s.name)}, закрепить просмотр">
       <span class="sl-tier" title="${levelName(s.level)}">${s.level}</span>
       <span class="sl-name">${s.img?`<img loading="lazy" alt="" src="${esc(s.img)}">`:icon(kindIcons[s.acts.flatMap(a=>a.damage)[0]?.keys[0]] || "magic")}
-        <span>${esc(s.name)}${s.conc?badge("К","Концентрация"):""}${s.ritual?badge("Р","Ритуал"):""}${s.uses?badge(esc(s.uses),"Использования"):""}${s.prepared?"":badge("−","Не подготовлено")}${s.duplicate?`<small>${esc([s.citation,s.source].filter(Boolean).join(" · ") || s.id)}</small>`:""}</span>
+        <span>${esc(s.name)}<span class="sl-mini-time"> ${castingIcon(s.time,s.activation)}</span>${s.conc?castingIcon("conc"):""}${s.ritual?badge("Р","Ритуал"):""}${s.uses?badge(esc(s.uses),"Использования"):""}${s.prepared?"":badge("−","Не подготовлено")}${s.duplicate?`<small>${esc([s.citation,s.source].filter(Boolean).join(" · ") || s.id)}</small>`:""}</span>
       </span>
-      <span class="sl-time" title="${esc(s.activation)}">${esc(({action:"Дейст.",bonus:"Бонус",reaction:"Реакц."})[s.time] || s.activation || "—")}</span>
+      <span class="sl-time" title="${esc(s.activation)}">${castingIcon(s.time,s.activation)}</span>
       <span class="sl-values">${stats(s) || `<span class="sl-muted">${esc([s.range,s.duration].filter(Boolean).join(" · ") || s.school)}</span>`}</span>
     </button></div>`;
 }
 
 function mount(root,api) {
   const state = {query:"",ready:true,star:false,level:null,time:"",kind:"",focus:"",alpha:false,favorites:api.favorites()};
+  let library;
   let spells=[], visible=[], current, pinned, timer, version=0, busy=false, snapshot;
   const $ = sel=>root.querySelector(sel);
   root.classList.add("sl-panel");
@@ -342,10 +818,11 @@ function mount(root,api) {
     <label class="sl-search">${icon("lens")}<input type="search" autocomplete="off" placeholder="Название, урон, спасбросок…" aria-label="Поиск заклинаний"></label>
     <div class="sl-switch">${btn("ready","Подготовлено","Подготовленные, заговоры и особые",true)}${btn("all","Все на листе","Все заклинания персонажа",false)}</div>
     ${btn("star",icon("star"),"Только избранное",false)}
+    ${btn("library",icon("book")+"Общая библиотека","Общая библиотека",null,"sl-library-open")}
     <div class="sl-count" aria-live="polite"></div></div>
     <div class="sl-slots"></div>
     <div class="sl-filters">
-      ${select("time","Любое время",{action:"Действие",bonus:"Бонусное",reaction:"Реакция",minute:"Минуты",hour:"Часы"})}
+      ${select("time","Любое время",{action:"Действие",bonus:"Бонусное",reaction:"Реакция",free:"Свободное",minute:"Минуты",hour:"Часы",day:"Дни"})}
       ${select("kind","Все эффекты",{damage:"Урон",heal:"Лечение",attack:"Атака",save:"Спасбросок",area:"По области",ritual:"Ритуал"})}
       ${select("focus","Концентрация",{free:"Без концентрации",conc:"Нужна концентрация"})}
       ${select("origin","Все книги",{})}
@@ -483,6 +960,7 @@ function mount(root,api) {
   on(table,"focusin",hover);
   on(root,"keydown",e=>{
     e.stopPropagation();
+    if(library)return;
     if(e.key==="Escape"){
       e.preventDefault();
       if(pinned){pinned=null;show(visible.find(s=>s.id===current),true);}
@@ -504,6 +982,18 @@ function mount(root,api) {
     if(!button || button.closest(".sl-desc")) return;
     e.stopPropagation();
     const cmd=button.dataset.cmd;
+    if(cmd==="library"){
+      if(library)return;
+      const host=document.createElement("section");
+      root.append(host);
+      root.classList.add("sl-browsing");
+      library=mountLibrary(host,api,()=>{
+        library.destroy();library=null;
+        root.classList.remove("sl-browsing");
+        button.focus();
+      });
+      return;
+    }
     const s=locate(button) ?? visible.find(s=>s.id===current);
     if(cmd==="pick" || cmd==="pin") {
       pinned=pinned===s.id?null:s.id;show(s,true);return;
@@ -535,7 +1025,7 @@ function mount(root,api) {
     state.favorites=api.favorites();
     render(true);
   }
-  return {refresh,refreshFavorites,focus:()=>{search.focus();search.select();},destroy:()=>{controller.abort();clearTimeout(timer);version++;}};
+  return {refresh,refreshFavorites,focus:()=>{if(library)return library.focus();search.focus();search.select();},destroy:()=>{library?.destroy();controller.abort();clearTimeout(timer);version++;}};
 }
 
 (function sample(){
@@ -581,7 +1071,24 @@ function mount(root,api) {
   const msg=document.getElementById("msg");
   let t;
   function notify(s){clearTimeout(t);msg.textContent=s;t=setTimeout(()=>msg.textContent="",2500);}
-  const api={snapshot:()=>({items,pools,concentration:"Лунный луч"}),favorites:()=>new Set(["s1","s3","s6","s15"]),save(){},
+  const sampleClasses=["Волшебник","Чародей","Друид","Бард","Волшебник","Жрец","Бард","Друид","Волшебник","Друид","Чародей","Чародей","Бард","Волшебник","Чародей","Волшебник","Друид","Друид","Волшебник","Жрец","Колдун","Друид","Чародей"];
+  const demoRecords=items.map((item,i)=>catalogSpell(item,{uuid:"Item."+item.id,pack:"Заклинания",classes:[sampleClasses[i]]}));
+  for(const [i,name,time,level,die,type] of [
+    [1,"Угольная печать","bonus",3,4,"fire"],[2,"Шаг пламени","bonus",3,2,"fire"],[3,"Знак зимы","free",2,3,"cold"],
+    [4,"Призыв звезды","hour",5,6,"radiant"],[5,"Грозовое эхо","reaction",3,3,"lightning"],[6,"Врата рассвета","day",8,8,"radiant"]]){
+    const item={name,labels:{school:"Воплощение"},system:{level,activation:{type:time,value:1},identifier:name,source:{rules:"2024",book:"Пепельный кодекс"},
+      properties:["concentration"],range:{value:60,units:"ft"},activities:{hit:{type:"attack",damage:{parts:[{number:die,denomination:6,types:[type]}]}}}}};
+    demoRecords.push(catalogSpell(item,{uuid:"Item.demo"+i,pack:"Авторские заклинания",classes:["Чародей"]}));
+  }
+  const demoLibrary={
+    catalog:async()=>({rows:demoRecords,failures:[]}),
+    librarySheet:uuid=>notify("Демо · "+demoRecords.find(s=>s.uuid===uuid).name+" · в Foundry откроется лист заклинания"),
+    libraryDrop:data=>{
+      const s=demoRecords.find(s=>JSON.stringify({type:"Item",uuid:s.uuid})===data);
+      if(s)notify("Перенос · "+s.name+" · в игре бросьте на лист персонажа");
+    }
+  };
+  const api={...demoLibrary,snapshot:()=>({items,pools,concentration:"Лунный луч"}),favorites:()=>new Set(["s1","s3","s6","s15"]),save(){},
     cast:id=>notify("Демо · "+items.find(x=>x.id===id).name+" · в Foundry откроется штатное применение"),
     sheet:()=>notify("В Foundry здесь открывается лист заклинания"),error:console.error,close:()=>notify("Это автономный пример"),
     description:id=>items.find(x=>x.id===id).desc};

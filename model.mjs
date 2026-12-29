@@ -1,9 +1,9 @@
 // Read the system's derived values. No roll evaluation or Item updates.
 const abilities = {str:"Сил", dex:"Лов", con:"Тел", int:"Инт", wis:"Мдр", cha:"Хар"};
-const types = {acid:"Кислота", bludgeoning:"Дробящий", cold:"Холод", fire:"Огонь", force:"Силовое поле",
+export const types = {acid:"Кислота", bludgeoning:"Дробящий", cold:"Холод", fire:"Огонь", force:"Силовое поле",
   lightning:"Электричество", necrotic:"Некротический", piercing:"Колющий", poison:"Яд",
   psychic:"Психический", radiant:"Излучение", slashing:"Рубящий", thunder:"Звук", healing:"Лечение", temphp:"Врем. хиты"};
-export const actions = {action:"Действие", bonus:"Бонусное", reaction:"Реакция", minute:"Минуты", hour:"Часы"};
+export const actions = {action:"Действие", bonus:"Бонусное", reaction:"Реакция", minute:"Минуты", hour:"Часы",day:"Дни",free:"Свободное действие"};
 const list = x => !x ? [] : typeof x === "string" ? [x] : Array.from(x.values?.() ?? Object.values(x));
 export const norm = s => String(s ?? "").toLowerCase().replaceAll("ё","е").trim();
 export const dice = s => String(s ?? "").replace(/(?<![\w@.])(\d*)d(?=\d)/gi, "$1к").replace(/\s*([+-])\s*/g," $1 ").trim();
@@ -25,6 +25,10 @@ export function bounds(formula) {
 }
 
 export const manualOrder = (a,b) => (a.sort ?? 0)-(b.sort ?? 0);
+
+export function normalizeTime(time) {
+  return ["","none","free","freeaction"].includes(time) ? "free" : time ?? "";
+}
 
 function activationLabel(label,time) {
   const match = String(label ?? "").trim().match(/^(?:1\s+)?(action|bonus action|reaction)$/i);
@@ -77,7 +81,7 @@ export function readSpell(item) {
   const prepared = isPrepared(item);
   const acts = list(s.activities).filter(a=>!a.isRider && a.canUse!==false).map(a=>readActivity(a,item));
   const damage = acts.flatMap(a=>a.damage);
-  const time = s.activation?.type ?? "";
+  const time = normalizeTime(s.activation?.type);
   const tags = [time, conc ? "conc" : "free", ritual && "ritual", damage.some(d=>!d.heal) && "damage",
     damage.some(d=>d.heal) && "heal", acts.some(a=>a.hit) && "attack", acts.some(a=>a.ability) && "save",
     s.target?.template?.type && "area"].filter(Boolean);
@@ -103,7 +107,7 @@ export function filterSpells(spells, state) {
   return spells.filter(s => (!state.ready || s.prepared) && (!state.star || state.favorites.has(s.id))
     && (!state.origin || state.origin==="r:"+s.rules || state.origin==="b:"+s.book)
     && (state.level == null || state.level === s.level) && (!state.time || state.time === s.time)
-    && (!state.kind || s.tags.includes(state.kind)) && (!state.focus || s.tags.includes(state.focus))
+    && (!state.kind || s.tags.includes(state.kind)) && (!state.focus || s.conc===(state.focus==="conc"))
     && words.every(w=>s.search.includes(w)))
     .sort((a,b)=>state.alpha ? a.name.localeCompare(b.name,"ru") : a.level-b.level || manualOrder(a,b));
 }

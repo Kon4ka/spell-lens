@@ -1,46 +1,12 @@
 import {filterSpells,readSpell} from "./model.mjs";
 
-export const esc = v => String(v ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#39;");
-const paths = {
-  star:"M12 2l3 6.6 7 .9-5.2 5 .9 7-5.7-3.3-5.7 3.3.9-7-5.2-5 7-.9Z",
-  lens:"M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6",
-  book:"M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M6 9l2 .5M6 13l2 .5M16 9.5l2-.5M16 13.5l2-.5",
-  magic:"M12 2q1 9 10 10-9 1-10 10-1-9-10-10 9-1 10-10ZM4 2v4M2 4h4m14 14v4m-2-2h4",
-  pin:"M8 3h8l-1 7 4 4H5l4-4ZM12 14v8",
-  fire:"M11 22C1 19 5 10 8 8c0 3 2 4 2 4 3-5 0-10 0-10 11 6 13 17 4 20 2-4-1-6-1-6-2 1-3 4-2 6Z",
-  ice:"M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3M3 10l4-1-1-4M18 19l-1-4 4-1",
-  bolt:"M14 2 4 14h7l-1 8 10-12h-7Z", heart:"M12 21 3 12C-2 4 8 1 12 7c4-6 14-3 9 5Z",
-  clear:"M6 6l12 12M6 18 18 6", arrow:"M4 12h16M14 6l6 6-6 6", reset:"M4 10a8 8 0 1 1 1 7M4 4v6h6"
-};
-const icon = (k,on=false) => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="${on?"currentColor":"none"}" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg>`;
-const kindIcons = {fire:"fire",cold:"ice",lightning:"bolt",healing:"heart",temphp:"heart"};
+import {esc,icon,kindIcons,hue,spellTitle,spellAccent,castingIcon} from "./visual.mjs";
+import {mountLibrary} from "./library.mjs";
+
 const btn = (key,body,label,pressed,cls="") => `<button type="button" class="${cls}" data-cmd="${key}" title="${esc(label)}" aria-label="${esc(label)}" ${pressed == null?"":`aria-pressed="${pressed}"`}>${body}</button>`;
 const select = (field,name,options) => `<select data-field="${field}" aria-label="${name}"><option value="">${name}</option>${Object.entries(options).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select>`;
 const badge = (text,title) => `<span class="sl-mark" title="${title}">${text}</span>`;
 const levelName = n => n ? `${n} круг` : "Заговор";
-const colors={
-  force:"#d54a4d",fire:"#cc8835",radiant:"#eec84b",acid:"#cfcb43",poison:"#a6c307",
-  necrotic:"#73d59a",healing:"#64e8dd",temphp:"#64e8dd",cold:"#41c5eb",
-  lightning:"#406fc1",thunder:"#ce7edf",psychic:"#e898e1",
-  piercing:"#9fbad1",bludgeoning:"#c3a380",slashing:"#d89480"
-};
-export const hue=d=>Object.hasOwn(colors,d?.keys[0])?colors[d.keys[0]]:"#d7c8ad";
-
-export function spellTitle(name) {
-  const match=name.match(/^(.+?)\s+\[([^\[\]]+)\]$/);
-  return match?`${esc(match[1])} <small>[${esc(match[2])}]</small>`:esc(name);
-}
-
-export function spellAccent(s) {
-  const first=s.acts.find(a=>a.damage.length)?.damage[0];
-  const control=s.acts.some(a=>a.statusSave);
-  return {
-    tint:first?hue(first):control?"#bb9ae8":"#d7c8ad",
-    motif:first?.heal?"heal":control?"save":"",
-    colored:!!first || control
-  };
-}
-
 const groups = s => s.acts.filter(a=>a.damage.length || a.checks.length);
 function stats(s,detail=false) {
   return groups(s).map(a => {
@@ -63,15 +29,16 @@ function row(s,state) {
     <button type="button" data-cmd="pick" class="sl-pick" aria-label="${esc(s.name)}, закрепить просмотр">
       <span class="sl-tier" title="${levelName(s.level)}">${s.level}</span>
       <span class="sl-name">${s.img?`<img loading="lazy" alt="" src="${esc(s.img)}">`:icon(kindIcons[s.acts.flatMap(a=>a.damage)[0]?.keys[0]] || "magic")}
-        <span>${esc(s.name)}${s.conc?badge("К","Концентрация"):""}${s.ritual?badge("Р","Ритуал"):""}${s.uses?badge(esc(s.uses),"Использования"):""}${s.prepared?"":badge("−","Не подготовлено")}${s.duplicate?`<small>${esc([s.citation,s.source].filter(Boolean).join(" · ") || s.id)}</small>`:""}</span>
+        <span>${esc(s.name)}<span class="sl-mini-time"> ${castingIcon(s.time,s.activation)}</span>${s.conc?castingIcon("conc"):""}${s.ritual?badge("Р","Ритуал"):""}${s.uses?badge(esc(s.uses),"Использования"):""}${s.prepared?"":badge("−","Не подготовлено")}${s.duplicate?`<small>${esc([s.citation,s.source].filter(Boolean).join(" · ") || s.id)}</small>`:""}</span>
       </span>
-      <span class="sl-time" title="${esc(s.activation)}">${esc(({action:"Дейст.",bonus:"Бонус",reaction:"Реакц."})[s.time] || s.activation || "—")}</span>
+      <span class="sl-time" title="${esc(s.activation)}">${castingIcon(s.time,s.activation)}</span>
       <span class="sl-values">${stats(s) || `<span class="sl-muted">${esc([s.range,s.duration].filter(Boolean).join(" · ") || s.school)}</span>`}</span>
     </button></div>`;
 }
 
 export function mount(root,api) {
   const state = {query:"",ready:true,star:false,level:null,time:"",kind:"",focus:"",alpha:false,favorites:api.favorites()};
+  let library;
   let spells=[], visible=[], current, pinned, timer, version=0, busy=false, snapshot;
   const $ = sel=>root.querySelector(sel);
   root.classList.add("sl-panel");
@@ -79,10 +46,11 @@ export function mount(root,api) {
     <label class="sl-search">${icon("lens")}<input type="search" autocomplete="off" placeholder="Название, урон, спасбросок…" aria-label="Поиск заклинаний"></label>
     <div class="sl-switch">${btn("ready","Подготовлено","Подготовленные, заговоры и особые",true)}${btn("all","Все на листе","Все заклинания персонажа",false)}</div>
     ${btn("star",icon("star"),"Только избранное",false)}
+    ${btn("library",icon("book")+"Общая библиотека","Общая библиотека",null,"sl-library-open")}
     <div class="sl-count" aria-live="polite"></div></div>
     <div class="sl-slots"></div>
     <div class="sl-filters">
-      ${select("time","Любое время",{action:"Действие",bonus:"Бонусное",reaction:"Реакция",minute:"Минуты",hour:"Часы"})}
+      ${select("time","Любое время",{action:"Действие",bonus:"Бонусное",reaction:"Реакция",free:"Свободное",minute:"Минуты",hour:"Часы",day:"Дни"})}
       ${select("kind","Все эффекты",{damage:"Урон",heal:"Лечение",attack:"Атака",save:"Спасбросок",area:"По области",ritual:"Ритуал"})}
       ${select("focus","Концентрация",{free:"Без концентрации",conc:"Нужна концентрация"})}
       ${select("origin","Все книги",{})}
@@ -220,6 +188,7 @@ export function mount(root,api) {
   on(table,"focusin",hover);
   on(root,"keydown",e=>{
     e.stopPropagation();
+    if(library)return;
     if(e.key==="Escape"){
       e.preventDefault();
       if(pinned){pinned=null;show(visible.find(s=>s.id===current),true);}
@@ -241,6 +210,18 @@ export function mount(root,api) {
     if(!button || button.closest(".sl-desc")) return;
     e.stopPropagation();
     const cmd=button.dataset.cmd;
+    if(cmd==="library"){
+      if(library)return;
+      const host=document.createElement("section");
+      root.append(host);
+      root.classList.add("sl-browsing");
+      library=mountLibrary(host,api,()=>{
+        library.destroy();library=null;
+        root.classList.remove("sl-browsing");
+        button.focus();
+      });
+      return;
+    }
     const s=locate(button) ?? visible.find(s=>s.id===current);
     if(cmd==="pick" || cmd==="pin") {
       pinned=pinned===s.id?null:s.id;show(s,true);return;
@@ -272,5 +253,5 @@ export function mount(root,api) {
     state.favorites=api.favorites();
     render(true);
   }
-  return {refresh,refreshFavorites,focus:()=>{search.focus();search.select();},destroy:()=>{controller.abort();clearTimeout(timer);version++;}};
+  return {refresh,refreshFavorites,focus:()=>{if(library)return library.focus();search.focus();search.select();},destroy:()=>{library?.destroy();controller.abort();clearTimeout(timer);version++;}};
 }

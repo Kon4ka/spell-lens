@@ -86,6 +86,7 @@
 .sl-stat+.sl-stat,.sl-roll+.sl-roll {margin-top:3px}
 .sl-roll {display:grid;align-items:center;grid-template-columns:var(--roll);color:#cecac8}
 .sl-roll strong {font-weight:600;color:var(--ink);padding-right:4px}
+.sl-mini-time {display:none}
 .sl-time,.sl-muted {font-size:13px;color:var(--dim);overflow-wrap:anywhere}
 .sl-check {color:#c8d3df;font-size:13px;padding-right:4px}
 .sl-element {font-size:13px;color:color-mix(in srgb,var(--tint) 75%,white);padding-right:4px}
@@ -122,6 +123,7 @@
   .sl-tablehead,.sl-panel .sl-pick {grid-template-columns:36px minmax(110px,1fr) 0 78px 64px 65px 83px}
   .sl-tablehead span:nth-child(3),.sl-time,.sl-name img,.sl-name>svg {visibility:hidden;width:0;overflow:hidden}
   .sl-name img,.sl-name>svg {display:none}
+  .sl-mini-time {display:inline;color:var(--dim);font-size:12px;font-weight:400}
   .sl-list .sl-stat {grid-template-columns:78px minmax(0,1fr)}
   .sl-list .sl-roll {grid-template-columns:64px 65px minmax(0,1fr)}
   .sl-preview {flex-basis:275px}

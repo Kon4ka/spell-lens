@@ -38,7 +38,7 @@ jobs:
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
         run: |
           mkdir -p dist/spell-lens
-          cp README.md geometry.mjs main.mjs model.mjs view.mjs widget.mjs lens.css widget.css dist/spell-lens/
+          cp README.md catalog.mjs library.mjs library.css visual.mjs geometry.mjs main.mjs model.mjs view.mjs widget.mjs lens.css widget.css dist/spell-lens/
           node --input-type=module <<'JS'
           import assert from "node:assert/strict";
           import fs from "node:fs";

@@ -59,6 +59,11 @@ function adapter(app) {
       return request;
     },
     sheet:id=>get(id).sheet.render({force:true}),
+    async librarySheet(uuid){
+      const item=await fromUuid(uuid);
+      if(item?.type!=="spell" || !(item.pack?game.packs.get(item.pack)?.visible:item.testUserPermission(game.user,"OBSERVER")))throw new Error("Заклинание недоступно");
+      return item.sheet.render({force:true});
+    },
     upcastOptions:id=>higherSlots(get(id)),
     async cast(id,slot) {
       const item=get(id);
@@ -213,7 +218,7 @@ Hooks.once("init",()=>{
       element.querySelectorAll(".sl-launch").forEach(button=>button.remove());
       return;
     }
-    const anchors=element.querySelectorAll(".spellcasting.card .info > .save > .value, .spellbook-filters .spellcasting-ability > span:last-child");
+    const anchors=element.querySelectorAll(".spellcasting.card > .info, .spellbook-filters .spellcasting-ability");
     for(const anchor of anchors){
       if(anchor.querySelector(".sl-launch"))continue;
       const button=document.createElement("button");
@@ -224,7 +229,7 @@ Hooks.once("init",()=>{
       button.innerHTML='<i class="fa-solid fa-book-open" inert></i>';
       button.addEventListener("click",event=>{
         event.stopPropagation();
-        if(event.shiftKey)open(actor).catch(report);
+        if(event.shiftKey || !actor.items.some(i=>i.type==="spell" && isPrepared(i)))open(actor).catch(report);
         else toggleWidget(actor);
       });
       anchor.append(button);

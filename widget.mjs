@@ -1,5 +1,5 @@
 import {isPrepared,readSpell,manualOrder} from "./model.mjs";
-import {esc,hue,spellTitle,spellAccent} from "./view.mjs";
+import {esc,hue,spellTitle,spellAccent} from "./visual.mjs";
 import {clamp,positionFan} from "./geometry.mjs";
 
 const symbols={
