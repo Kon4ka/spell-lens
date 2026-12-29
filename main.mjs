@@ -132,7 +132,7 @@ function scheduleDock(){
 class SpellLens extends foundry.applications.api.ApplicationV2 {
   static DEFAULT_OPTIONS = {
     classes:["spell-lens"],
-    window:{title:"Заклинания",icon:"fa-solid fa-book-open",resizable:true},
+    window:{title:"Заклинания",icon:"fa-solid fa-book-open",resizable:true,minimizable:true},
     position:{width:1120,height:690}
   };
   constructor(actor) {

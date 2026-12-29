@@ -17,9 +17,14 @@
 .slw .slw-fan button[data-motif]:not([data-motif=""])::before {
   height:20px;mask-size:46px auto;opacity:.42;
 }
-.application.spell-lens {min-width:min(760px,96vw);min-height:min(420px,90vh);background:#19191e;border:1px solid #433e42;overflow:hidden}
+.application.spell-lens {background:#19191e;border:1px solid #433e42;overflow:hidden}
+.application.spell-lens:where(:not(.minimized,.minimizing,.maximizing)) {
+  min-width:min(760px,96vw);
+  min-height:min(420px,90vh);
+}
 .application.spell-lens .window-header {background:#1c1b21;color:#f8ecd5}
-.application.spell-lens .window-content {padding:0;display:flex;flex-flow:column;overflow:hidden;background:none}
+.application.spell-lens .window-content {padding:0;flex-flow:column;overflow:hidden;background:none}
+.application.spell-lens:where(:not(.minimized,.minimizing)) .window-content {display:flex}
 .sl-panel {
   --ink:#e8e5e0;--dim:#b9b5b4;--teal:#a0ddd6;--gold:#dec799;--edge:#ffffff14;--surface:#29292f;
   --cols:44px minmax(138px,1fr) 60px 94px 79px 75px 114px;
